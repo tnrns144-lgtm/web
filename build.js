@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const config = require('./site.config.js');
 const { categories, calculators } = require('./src/calculators.js');
 const staticPages = require('./src/pages.js');
+const { CALC } = require('./src/assets/calc.js');
 
 const ROOT = __dirname;
 const OUT = path.join(ROOT, 'dist');
@@ -76,7 +77,7 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     `<meta property="og:description" content="${esc(desc)}">`,
     `<meta property="og:url" content="${esc(canonical)}">`,
     `<meta property="og:locale" content="ko_KR">`,
-    `<meta name="theme-color" content="#2348c7">`,
+    `<meta name="theme-color" content="#14231c">`,
     config.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(config.googleSiteVerification)}">` : '',
     config.naverSiteVerification ? `<meta name="naver-site-verification" content="${esc(config.naverSiteVerification)}">` : '',
     `<link rel="icon" href="${url('/favicon.svg')}" type="image/svg+xml">`,
@@ -100,7 +101,7 @@ ${head}
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="${url('/')}"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2348c7"/><path d="M9 11h14M9 21h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="2" fill="#ffd166"/></svg><span>${esc(config.name)}</span></a>
+    <a class="brand" href="${url('/')}"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ffe566"/><path d="M9 12.5h14M9 19.5h14" stroke="#14231c" stroke-width="3.2" stroke-linecap="round"/></svg><span>${esc(config.name)}</span></a>
     <nav class="top-nav" aria-label="계산기 분류">${nav}</nav>
   </div>
 </header>
@@ -225,6 +226,7 @@ function calcPage(c) {
 // ── 홈 ──
 function homePage() {
   const popular = ['salary', 'severance', 'loan', 'unemployment-benefit', 'age', 'character-count'].map((s) => calculators.find((c) => c.slug === s));
+  const sample = CALC.salary({ year: 'auto', basis: 'annual', amount: 40000000, severance: 'separate', nontax: 200000, family: 1, kids: 0 });
   const sections = categories.map((cat, i) => `
   <section class="cat" id="${cat.id}">
     <div class="cat-head"><h2>${esc(cat.name)}</h2><p>${esc(cat.desc)}</p></div>
@@ -235,14 +237,25 @@ function homePage() {
 
   const body = `
 <div class="hero">
-  <div class="wrap">
-    <h1>월급부터 복비까지,<br>생활 속 계산을 한곳에서</h1>
-    <p class="lead">숫자만 넣으면 계산 과정이 영수증처럼 정리됩니다. 가입도 설치도 필요 없습니다.</p>
-    <form class="search" role="search" onsubmit="return false">
-      <label class="sr" for="q">계산기 검색</label>
-      <input id="q" type="search" placeholder="어떤 계산이 필요하세요? 예: 퇴직금, 대출, 나이" autocomplete="off">
-    </form>
-    <p class="chips"><span class="sr">많이 찾는 계산기</span>${popular.map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short)}</a>`).join('')}</p>
+  <div class="wrap hero-in">
+    <div class="hero-text">
+      <h1>숫자만 넣으세요.<br>계산서는 바로 나옵니다.</h1>
+      <p class="lead">연봉 실수령액부터 중개수수료까지 ${calculators.length}가지 생활 계산. 무엇을 더하고 뺐는지 영수증처럼 한 줄씩 보여드립니다.</p>
+      <form class="search" role="search" onsubmit="return false">
+        <label class="sr" for="q">계산기 검색</label>
+        <input id="q" type="search" placeholder="계산기 검색 (퇴직금, 대출, 나이)" autocomplete="off">
+      </form>
+      <p class="chips"><span class="sr">많이 찾는 계산기</span>${popular.map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short)}</a>`).join('')}</p>
+    </div>
+    <a class="hero-receipt" href="${url('/salary/')}" aria-label="연봉 실수령액 계산기 예시: 연봉 4,000만 원. 내 연봉으로 계산하기">
+      <div class="receipt-paper">
+        <div class="r-top"><span>계산서 예시</span><span>연봉 4,000만 원</span></div>
+        <p class="r-name">연봉 실수령액</p>
+        <dl class="r-rows">${sample.rows.slice(0, 7).map((r) => `<div class="r-row${r.k ? ' is-' + r.k : ''}"><dt>${esc(r.l)}</dt><dd>${esc(r.v)}</dd></div>`).join('')}</dl>
+        <div class="r-total"><span class="r-total-label">${esc(sample.head.label)}</span><strong class="r-total-value">${esc(sample.head.value)}</strong></div>
+        <p class="hero-receipt-cta">내 연봉으로 계산하기</p>
+      </div>
+    </a>
   </div>
 </div>
 <div class="${adsOn ? 'home-grid' : ''}">
@@ -286,7 +299,7 @@ write('404.html', layout({
 const paths = ['/', ...calculators.map((c) => `/${c.slug}/`), ...staticPages.map((p) => `/${p.slug}/`)];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${esc(abs(p))}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
-write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2348c7"/><path d="M9 11h14M9 21h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="2" fill="#ffd166"/></svg>\n');
+write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0f6b4f"/><path d="M9 12.5h14M9 19.5h14" stroke="#ffe566" stroke-width="3.2" stroke-linecap="round"/></svg>\n');
 if (ADS.client) write('ads.txt', `google.com, ${ADS.client.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
 
 console.log(`빌드 완료: ${paths.length}개 페이지 → dist/  (siteUrl: ${SITE})`);

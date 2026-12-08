@@ -1,8 +1,8 @@
 // 사이트 전역 설정 — 도메인 구매·애드센스 승인 후 이 파일만 고치고 `npm run build` 하면 됩니다.
 module.exports = {
-  name: '계산마루',
+  name: '바로셈',
   tagline: '생활 계산기 모음',
-  description: '연봉 실수령액, 퇴직금, 대출 이자, 중개수수료, 만 나이까지. 생활 속 계산을 한곳에 모은 무료 계산기 사이트입니다.',
+  description: '숫자만 넣으면 계산서가 바로 나옵니다. 연봉 실수령액, 퇴직금, 대출 이자, 중개수수료, 만 나이까지 무료로 계산하세요.',
 
   // 도메인 구매 후 실제 주소로 교체 (끝에 / 없이). canonical, sitemap, OG 태그에 쓰입니다.
   siteUrl: 'https://calcmaru.tnrns144.workers.dev',
@@ -11,7 +11,7 @@ module.exports = {
 
   // 문의 페이지에 노출할 이메일. 비워 두면 "준비 중"으로 표시됩니다. (애드센스 심사 전 꼭 입력)
   contactEmail: '',
-  operator: '계산마루 운영자',
+  operator: '바로셈 운영자',
 
   // 검색엔진 소유 확인 메타 태그 값 (content 값만 입력)
   googleSiteVerification: '',
