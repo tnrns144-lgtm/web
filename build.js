@@ -8,6 +8,7 @@ const { categories, calculators } = require('./src/calculators.js');
 const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js')];
 const calcApi = require('./src/assets/calc.js');
 const { CALC } = calcApi;
+const CALC_RATES = calcApi.RATES;
 
 const ROOT = __dirname;
 const OUT = path.join(ROOT, 'dist');
@@ -79,7 +80,7 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     `<meta property="og:description" content="${esc(desc)}">`,
     `<meta property="og:url" content="${esc(canonical)}">`,
     `<meta property="og:locale" content="ko_KR">`,
-    `<meta name="theme-color" content="#14231c">`,
+    `<meta name="theme-color" content="#eceae4">`,
     config.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(config.googleSiteVerification)}">` : '',
     config.naverSiteVerification ? `<meta name="naver-site-verification" content="${esc(config.naverSiteVerification)}">` : '',
     `<link rel="icon" href="${url('/favicon.svg')}" type="image/svg+xml">`,
@@ -103,7 +104,7 @@ ${head}
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="${url('/')}"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ffe566"/><path d="M9 12.5h14M9 19.5h14" stroke="#14231c" stroke-width="3.2" stroke-linecap="round"/></svg><span>${esc(config.name)}</span></a>
+    <a class="brand" href="${url('/')}"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#3d5a73"/><path d="M9.5 12.5h13M9.5 19.5h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span>${esc(config.name)}</span></a>
     <nav class="top-nav" aria-label="계산기 분류">${nav}</nav>
   </div>
 </header>
@@ -186,6 +187,7 @@ function calcPage(c) {
     <section class="receipt" aria-label="계산 결과">
       <div class="receipt-paper">
         <div class="r-top"><span>계산서</span><span id="r-date"></span></div>
+        <span class="stamp" aria-hidden="true">일한<br>만큼</span>
         <p class="r-name">${esc(c.short)}</p>
         <div id="r-body" aria-live="polite"><p class="r-empty">계산 결과가 여기에 표시됩니다.</p></div>
         <div class="r-actions"><button type="button" class="btn-ghost" id="copy">결과 복사하기</button><span id="copied" role="status"></span></div>
@@ -251,12 +253,14 @@ function homePage() {
     </div>
     <a class="hero-receipt" href="${url('/salary/')}" aria-label="연봉 실수령액 계산기 예시: 연봉 4,000만 원. 내 연봉으로 계산하기">
       <div class="receipt-paper">
-        <div class="r-top"><span>계산서 예시</span><span>연봉 4,000만 원</span></div>
+        <div class="r-top"><span>급여명세서 예시</span><span>연봉 4,000만 원</span></div>
+        <span class="stamp" aria-hidden="true">일한<br>만큼</span>
         <p class="r-name">연봉 실수령액</p>
         <dl class="r-rows">${sample.rows.slice(0, 7).map((r) => `<div class="r-row${r.k ? ' is-' + r.k : ''}"><dt>${esc(r.l)}</dt><dd>${esc(r.v)}</dd></div>`).join('')}</dl>
         <div class="r-total"><span class="r-total-label">${esc(sample.head.label)}</span><strong class="r-total-value">${esc(sample.head.value)}</strong></div>
         <p class="hero-receipt-cta">내 연봉으로 계산하기</p>
       </div>
+      <span class="memo" aria-hidden="true">2027년 최저시급<b>${CALC_RATES[2027].minWage.toLocaleString('ko-KR')}원</b></span>
     </a>
   </div>
 </div>
@@ -305,7 +309,7 @@ write('404.html', layout({
 const paths = ['/', ...calculators.map((c) => `/${c.slug}/`), ...staticPages.map((p) => `/${p.slug}/`)];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${esc(abs(p))}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
-write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0f6b4f"/><path d="M9 12.5h14M9 19.5h14" stroke="#ffe566" stroke-width="3.2" stroke-linecap="round"/></svg>\n');
+write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3d5a73"/><path d="M9.5 12.5h13M9.5 19.5h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>\n');
 if (ADS.client) write('ads.txt', `google.com, ${ADS.client.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
 
 console.log(`빌드 완료: ${paths.length}개 페이지 → dist/  (siteUrl: ${SITE})`);

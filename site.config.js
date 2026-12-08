@@ -1,6 +1,6 @@
 // 사이트 전역 설정 — 도메인 구매·애드센스 승인 후 이 파일만 고치고 `npm run build` 하면 됩니다.
 module.exports = {
-  name: '바로셈',
+  name: '일한만큼',
   tagline: '급여·근로 계산기',
   description: '연봉 실수령액, 주휴수당, 퇴직금, 실업급여, 연차를 2027년 기준으로 계산합니다. 일하는 사람이 알아야 할 급여 제도도 쉽게 정리했습니다.',
 
@@ -11,7 +11,7 @@ module.exports = {
 
   // 문의 페이지에 노출할 이메일. 비워 두면 "준비 중"으로 표시됩니다. (애드센스 심사 전 꼭 입력)
   contactEmail: '',
-  operator: '바로셈 운영자',
+  operator: '일한만큼 운영자',
 
   // 검색엔진 소유 확인 메타 태그 값 (content 값만 입력)
   googleSiteVerification: '',
