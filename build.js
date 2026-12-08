@@ -1,0 +1,270 @@
+#!/usr/bin/env node
+// 정적 사이트 생성기 (의존성 없음). 실행: node build.js → dist/ 에 결과물 생성
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const config = require('./site.config.js');
+const { categories, calculators } = require('./src/calculators.js');
+const staticPages = require('./src/pages.js');
+
+const ROOT = __dirname;
+const OUT = path.join(ROOT, 'dist');
+const BASE = (config.basePath || '').replace(/\/$/, '');
+const SITE = config.siteUrl.replace(/\/$/, '') + BASE;
+const TODAY = new Date().toISOString().slice(0, 10);
+const ADS = config.adsense || {};
+const SLOTS = ADS.slots || {};
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const url = (p) => BASE + p;
+const abs = (p) => SITE + p;
+const catOf = (id) => categories.find((c) => c.id === id);
+
+function write(rel, content) {
+  const file = path.join(OUT, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+// ── 자산 복사 + 캐시 무효화용 해시 ──
+fs.rmSync(OUT, { recursive: true, force: true });
+const assetVer = {};
+for (const name of fs.readdirSync(path.join(ROOT, 'src/assets'))) {
+  const buf = fs.readFileSync(path.join(ROOT, 'src/assets', name));
+  assetVer[name] = crypto.createHash('md5').update(buf).digest('hex').slice(0, 8);
+  write('assets/' + name, buf);
+}
+const asset = (name) => url('/assets/' + name) + '?v=' + assetVer[name];
+
+// ── 광고 ──
+function adSlot(key) {
+  if (!ADS.client || !SLOTS[key]) return '';
+  return `<div class="ad" aria-label="광고"><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(ADS.client)}" data-ad-slot="${esc(SLOTS[key])}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>`;
+}
+
+// ── 공통 레이아웃 ──
+function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noindex = false }) {
+  const canonical = abs(pathName);
+  const fullTitle = pathName === '/' ? title : `${title} | ${config.name}`;
+  const head = [
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${esc(fullTitle)}</title>`,
+    `<meta name="description" content="${esc(desc)}">`,
+    noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${esc(config.name)}">`,
+    `<meta property="og:title" content="${esc(fullTitle)}">`,
+    `<meta property="og:description" content="${esc(desc)}">`,
+    `<meta property="og:url" content="${esc(canonical)}">`,
+    `<meta property="og:locale" content="ko_KR">`,
+    `<meta name="theme-color" content="#2348c7">`,
+    config.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(config.googleSiteVerification)}">` : '',
+    config.naverSiteVerification ? `<meta name="naver-site-verification" content="${esc(config.naverSiteVerification)}">` : '',
+    `<link rel="icon" href="${url('/favicon.svg')}" type="image/svg+xml">`,
+    '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>',
+    '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">',
+    `<link rel="stylesheet" href="${asset('style.css')}">`,
+    ...jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`),
+    ADS.client ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(ADS.client)}" crossorigin="anonymous"></script>` : '',
+    config.ga4 ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(config.ga4)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(config.ga4)}');</script>` : ''
+  ].filter(Boolean).join('\n');
+
+  const nav = categories.map((c) => `<a href="${url('/#' + c.id)}">${esc(c.name)}</a>`).join('');
+  const footCols = categories.map((c) => `<div><p class="foot-h">${esc(c.name)}</p><ul>${calculators.filter((k) => k.cat === c.id).map((k) => `<li><a href="${url('/' + k.slug + '/')}">${esc(k.name)}</a></li>`).join('')}</ul></div>`).join('');
+
+  return `<!doctype html>
+<html lang="ko">
+<head>
+${head}
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="${url('/')}"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2348c7"/><path d="M9 11h14M9 21h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="2" fill="#ffd166"/></svg><span>${esc(config.name)}</span></a>
+    <nav class="top-nav" aria-label="계산기 분류">${nav}</nav>
+  </div>
+</header>
+<main id="main">
+${body}
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <nav class="foot-cols" aria-label="전체 계산기">${footCols}</nav>
+    <p class="foot-note">계산 결과는 참고용 추정치이며 법적 효력이 없습니다. 세금, 급여, 계약처럼 중요한 결정은 관련 기관이나 전문가에게 확인하세요.</p>
+    <div class="foot-bottom">
+      <span>© ${new Date().getFullYear()} ${esc(config.name)}</span>
+      <a href="${url('/about/')}">사이트 소개</a>
+      <a href="${url('/privacy/')}">개인정보처리방침</a>
+      <a href="${url('/terms/')}">이용약관</a>
+      <a href="${url('/contact/')}">문의</a>
+    </div>
+  </div>
+</footer>
+${scripts}
+</body>
+</html>
+`;
+}
+
+// ── 입력 필드 렌더링 ──
+function options(opts, value) {
+  return opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(l)}</option>`).join('');
+}
+
+function field(f) {
+  const id = 'f-' + f.id;
+  const show = f.showIf ? ` data-show-field="${esc(f.showIf[0])}" data-show-value="${esc(f.showIf[1])}"` : '';
+  const hint = f.hint ? `<p class="hint" id="${id}-hint">${esc(f.hint)}</p>` : '';
+  const describe = f.hint ? ` aria-describedby="${id}-hint"` : '';
+  let control;
+  switch (f.type) {
+    case 'money':
+      control = `<div class="input"><input id="${id}" name="${f.id}" type="text" inputmode="numeric" autocomplete="off" data-type="money" value="${Number(f.value).toLocaleString('ko-KR')}"${describe}><span class="unit">원</span></div><p class="kor" data-kor-for="${f.id}"></p>`;
+      break;
+    case 'number': {
+      const attrs = ['min', 'max', 'step'].filter((k) => f[k] !== undefined).map((k) => ` ${k}="${f[k]}"`).join('');
+      const pair = f.pair ? `<select name="${f.pair.id}" aria-label="${esc(f.label)} 단위">${options(f.pair.options, f.pair.value)}</select>` : '';
+      control = `<div class="input${f.pair ? ' has-pair' : ''}"><input id="${id}" name="${f.id}" type="number" inputmode="decimal" value="${f.value}"${attrs}${describe}>${f.unit ? `<span class="unit">${esc(f.unit)}</span>` : ''}${pair}</div>`;
+      break;
+    }
+    case 'select':
+      control = `<div class="input"><select id="${id}" name="${f.id}"${describe}>${options(f.options, f.value)}</select></div>`;
+      break;
+    case 'seg':
+      return `<fieldset class="field"${show}><legend>${esc(f.label)}</legend><div class="seg">${f.options.map(([v, l]) => `<label><input type="radio" name="${f.id}" value="${esc(v)}"${v === f.value ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>${hint}</fieldset>`;
+    case 'date':
+      control = `<div class="input"><input id="${id}" name="${f.id}" type="date" data-default="${esc(f.value)}" min="1900-01-01" max="2200-12-31"${describe}></div>`;
+      break;
+    case 'textarea':
+      control = `<textarea id="${id}" name="${f.id}" rows="12" placeholder="${esc(f.placeholder || '')}"${describe}></textarea>`;
+      break;
+  }
+  return `<div class="field"${show}><label for="${id}">${esc(f.label)}</label>${control}${hint}</div>`;
+}
+
+// ── 계산기 페이지 ──
+function calcPage(c) {
+  const cat = catOf(c.cat);
+  const pathName = `/${c.slug}/`;
+  const related = calculators.filter((k) => k.cat === c.cat && k.slug !== c.slug);
+  const others = calculators.filter((k) => k.cat !== c.cat).slice(0, Math.max(0, 6 - related.length));
+  const body = `
+<div class="wrap page">
+  <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><a href="${url('/#' + cat.id)}">${esc(cat.name)}</a><span aria-hidden="true">›</span><span>${esc(c.name)}</span></nav>
+  <h1>${esc(c.name)}</h1>
+  <p class="lead">${esc(c.intro)}</p>
+
+  <div class="calc${c.wide ? ' calc-wide' : ''}">
+    <form class="panel" id="calc-form" data-slug="${c.slug}" autocomplete="off" novalidate>
+      ${c.fields.map(field).join('\n      ')}
+      <div class="form-actions"><button type="button" class="btn-ghost" id="reset">처음 값으로 되돌리기</button></div>
+    </form>
+    <section class="receipt" aria-label="계산 결과">
+      <div class="receipt-paper">
+        <div class="r-top"><span>계산서</span><span id="r-date"></span></div>
+        <p class="r-name">${esc(c.short)}</p>
+        <div id="r-body" aria-live="polite"><p class="r-empty">계산 결과가 여기에 표시됩니다.</p></div>
+        <div class="r-actions"><button type="button" class="btn-ghost" id="copy">결과 복사하기</button><span id="copied" role="status"></span></div>
+      </div>
+    </section>
+  </div>
+  <div id="r-table"></div>
+  ${adSlot('afterResult')}
+
+  <article class="prose">
+    ${c.article.trim()}
+    ${adSlot('inArticle')}
+    <h2>자주 묻는 질문</h2>
+    <dl class="faq">
+      ${c.faq.map(([q, a]) => `<div><dt>${esc(q)}</dt><dd>${esc(a)}</dd></div>`).join('\n      ')}
+    </dl>
+  </article>
+
+  <section class="related">
+    <h2>함께 쓰기 좋은 계산기</h2>
+    <ul class="link-list">
+      ${[...related, ...others].map((k) => `<li><a href="${url('/' + k.slug + '/')}"><strong>${esc(k.name)}</strong><span>${esc(k.intro)}</span></a></li>`).join('\n      ')}
+    </ul>
+  </section>
+</div>`;
+
+  const jsonld = [
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '홈', item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: cat.name, item: abs('/#' + cat.id) },
+      { '@type': 'ListItem', position: 3, name: c.name, item: abs(pathName) }
+    ] },
+    { '@context': 'https://schema.org', '@type': 'WebApplication', name: c.name, url: abs(pathName), description: c.desc, applicationCategory: 'UtilitiesApplication', operatingSystem: 'All', inLanguage: 'ko', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' } },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }
+  ];
+  const scripts = `<script src="${asset('calc.js')}" defer></script>\n<script src="${asset('app.js')}" defer></script>`;
+  return layout({ pathName, title: c.title, desc: c.desc, body, jsonld, scripts });
+}
+
+// ── 홈 ──
+function homePage() {
+  const popular = ['salary', 'severance', 'loan', 'unemployment-benefit', 'age', 'character-count'].map((s) => calculators.find((c) => c.slug === s));
+  const sections = categories.map((cat, i) => `
+  <section class="cat" id="${cat.id}">
+    <div class="cat-head"><h2>${esc(cat.name)}</h2><p>${esc(cat.desc)}</p></div>
+    <ul class="link-list">
+      ${calculators.filter((c) => c.cat === cat.id).map((c) => `<li data-k="${esc((c.name + ' ' + c.short + ' ' + c.intro).toLowerCase())}"><a href="${url('/' + c.slug + '/')}"><strong>${esc(c.name)}</strong><span>${esc(c.intro)}</span></a></li>`).join('\n      ')}
+    </ul>
+  </section>${i === 0 ? adSlot('homeList') : ''}`).join('\n');
+
+  const body = `
+<div class="hero">
+  <div class="wrap">
+    <h1>월급부터 복비까지,<br>생활 속 계산을 한곳에서</h1>
+    <p class="lead">숫자만 넣으면 계산 과정이 영수증처럼 정리됩니다. 가입도 설치도 필요 없습니다.</p>
+    <form class="search" role="search" onsubmit="return false">
+      <label class="sr" for="q">계산기 검색</label>
+      <input id="q" type="search" placeholder="어떤 계산이 필요하세요? 예: 퇴직금, 대출, 나이" autocomplete="off">
+    </form>
+    <p class="chips"><span class="sr">많이 찾는 계산기</span>${popular.map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short)}</a>`).join('')}</p>
+  </div>
+</div>
+<div class="wrap page">
+  <p class="no-result" id="no-result" hidden>찾는 계산기가 없습니다. 다른 낱말로 검색하거나 아래 목록에서 골라 보세요.</p>
+  ${sections}
+</div>`;
+  const jsonld = [
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: config.name, alternateName: `${config.name} ${config.tagline}`, url: abs('/'), description: config.description, inLanguage: 'ko' },
+    { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: calculators.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, url: abs('/' + c.slug + '/') })) }
+  ];
+  const scripts = `<script src="${asset('home.js')}" defer></script>`;
+  return layout({ pathName: '/', title: `${config.name} - ${config.tagline} | 연봉·퇴직금·대출·날짜 계산`, desc: config.description, body, jsonld, scripts });
+}
+
+// ── 안내 페이지 ──
+function infoPage(p) {
+  const ctx = { config, calculators, categories, url, esc, today: TODAY };
+  const body = `
+<div class="wrap page">
+  <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>${esc(p.title)}</span></nav>
+  <h1>${esc(p.title)}</h1>
+  <article class="prose">${p.html(ctx).trim()}</article>
+</div>`;
+  return layout({ pathName: `/${p.slug}/`, title: p.title, desc: p.desc, body });
+}
+
+// ── 출력 ──
+write('index.html', homePage());
+for (const c of calculators) write(`${c.slug}/index.html`, calcPage(c));
+for (const p of staticPages) write(`${p.slug}/index.html`, infoPage(p));
+
+write('404.html', layout({
+  pathName: '/404.html', title: '페이지를 찾을 수 없습니다', desc: '요청한 페이지를 찾을 수 없습니다.', noindex: true,
+  body: `<div class="wrap page"><h1>페이지를 찾을 수 없습니다</h1><p class="lead">주소가 바뀌었거나 없는 페이지입니다. 아래에서 필요한 계산기를 골라 보세요.</p><ul class="link-list">${calculators.map((c) => `<li><a href="${url('/' + c.slug + '/')}"><strong>${esc(c.name)}</strong><span>${esc(c.intro)}</span></a></li>`).join('')}</ul></div>`
+}));
+
+const paths = ['/', ...calculators.map((c) => `/${c.slug}/`), ...staticPages.map((p) => `/${p.slug}/`)];
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${esc(abs(p))}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
+write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2348c7"/><path d="M9 11h14M9 21h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="2" fill="#ffd166"/></svg>\n');
+if (ADS.client) write('ads.txt', `google.com, ${ADS.client.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
+
+console.log(`빌드 완료: ${paths.length}개 페이지 → dist/  (siteUrl: ${SITE})`);
+if (/example\.com/.test(SITE)) console.log('※ site.config.js 의 siteUrl 이 아직 example.com 입니다. 도메인 구매 후 바꿔 주세요.');

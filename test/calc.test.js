@@ -1,0 +1,121 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { CALC, simpleTax, netPay, RATES } = require('../src/assets/calc.js');
+
+const n = (s) => Number(String(s).replace(/[^\d.-]/g, ''));
+
+test('간이세액: 월 400만 원·1인 = 195,960원 (간이세액표 값)', () => {
+  assert.strictEqual(simpleTax(4000000, 1, 0, RATES[2026]), 195960);
+});
+test('간이세액: 저소득 구간은 0원, 가족이 많을수록 줄어듦', () => {
+  assert.strictEqual(simpleTax(1000000, 1, 0, RATES[2026]), 0);
+  assert.ok(simpleTax(5000000, 4, 0, RATES[2026]) < simpleTax(5000000, 1, 0, RATES[2026]));
+  assert.ok(simpleTax(12000000, 1, 0, RATES[2026]) > simpleTax(10000000, 1, 0, RATES[2026]));
+});
+test('실수령액: 4대보험 요율', () => {
+  const p = netPay({ year: 2026, monthly: 3000000, nontax: 0, family: 1, kids: 0 });
+  assert.strictEqual(p.pension, 142500);
+  assert.strictEqual(p.health, 107850);
+  assert.strictEqual(p.care, 14170);
+  assert.strictEqual(p.emp, 27000);
+  assert.strictEqual(netPay({ year: 2027, monthly: 3000000, family: 1 }).pension, 150000);
+  // 연금 상한
+  assert.strictEqual(netPay({ year: 2026, monthly: 10000000, family: 1 }).pension, 313020);
+});
+test('퇴직금: 3년 근무, 3개월 900만 원', () => {
+  const r = CALC.severance({ start: '2023-01-01', end: '2025-12-31', pay3: 9000000 });
+  // 1096일, 3개월 92일 → 9,000,000/92*30*1096/365
+  assert.strictEqual(n(r.head.value), Math.round(9000000 / 92 * 30 * 1096 / 365));
+  assert.match(CALC.severance({ start: '2025-06-01', end: '2025-12-31', pay3: 9000000 }).head.value, /대상 아님/);
+});
+test('주휴수당', () => {
+  assert.strictEqual(n(CALC['weekly-holiday-pay']({ year: 2026, wage: 10320, hours: 20 }).head.value), 41280);
+  assert.strictEqual(n(CALC['weekly-holiday-pay']({ year: 2026, wage: 10320, hours: 40 }).head.value), 82560);
+  assert.strictEqual(n(CALC['weekly-holiday-pay']({ year: 2026, wage: 10320, hours: 14 }).head.value), 0);
+});
+test('시급 → 월급 209시간', () => {
+  assert.strictEqual(n(CALC['hourly-wage']({ year: 2026, mode: 'toMonthly', amount: 10320, hours: 40, holiday: 'yes' }).head.value), 2156880);
+  assert.strictEqual(n(CALC['hourly-wage']({ year: 2027, mode: 'toHourly', amount: 2236300, hours: 40, holiday: 'yes' }).head.value), 10700);
+});
+test('실업급여 상·하한', () => {
+  const r = CALC['unemployment-benefit']({ year: 2026, age: 'under50', period: 'y3', pay: 3000000, hours: 8 });
+  assert.strictEqual(n(r.head.value), 66048 * 180); // 60% = 59,178 → 하한
+  const hi = CALC['unemployment-benefit']({ year: 2026, age: 'over50', period: 'y10', pay: 6000000, hours: 8 });
+  assert.strictEqual(n(hi.head.value), 68100 * 270);
+  const y27 = CALC['unemployment-benefit']({ year: 2027, age: 'under50', period: 'y0', pay: 6000000, hours: 8 });
+  assert.strictEqual(n(y27.head.value), 68480 * 120);
+});
+test('연차', () => {
+  assert.strictEqual(CALC['annual-leave']({ start: '2026-01-01', ref: '2026-06-15' }).head.value, '5일');
+  assert.strictEqual(CALC['annual-leave']({ start: '2024-01-01', ref: '2026-06-15' }).head.value, '15일');
+  assert.strictEqual(CALC['annual-leave']({ start: '2023-01-01', ref: '2026-06-15' }).head.value, '16일');
+  assert.strictEqual(CALC['annual-leave']({ start: '1990-01-01', ref: '2026-06-15' }).head.value, '25일');
+});
+test('대출', () => {
+  const eq = CALC.loan({ principal: 100000000, rate: 4.5, term: 10, termUnit: 'year', method: 'equal' });
+  assert.strictEqual(n(eq.head.value), 1036384);
+  assert.strictEqual(eq.table.body.length, 120);
+  assert.strictEqual(eq.table.body[119][4], '0');
+  const pr = CALC.loan({ principal: 100000000, rate: 4.5, term: 10, termUnit: 'year', method: 'principal' });
+  assert.strictEqual(n(pr.rows.find((x) => x.l === '총 이자').v), 22687500);
+  const bu = CALC.loan({ principal: 100000000, rate: 4.5, term: 10, termUnit: 'year', method: 'bullet' });
+  assert.strictEqual(n(bu.rows.find((x) => x.l === '총 이자').v), 45000000);
+  assert.strictEqual(n(CALC.loan({ principal: 1200000, rate: 0, term: 12, termUnit: 'month', method: 'equal' }).head.value), 100000);
+});
+test('예적금', () => {
+  const s = CALC.savings({ type: 'saving', amount: 500000, months: 12, rate: 3.5, compound: 'simple', tax: 'normal' });
+  assert.strictEqual(n(s.rows[1].v), 113750);
+  assert.strictEqual(n(s.head.value), 6000000 + 113750 - 17510);
+  const d = CALC.savings({ type: 'deposit', amount: 10000000, months: 12, rate: 3, compound: 'simple', tax: 'free' });
+  assert.strictEqual(n(d.head.value), 10300000);
+});
+test('부가세', () => {
+  assert.strictEqual(n(CALC.vat({ mode: 'fromSupply', amount: 1000000 }).head.value), 1100000);
+  assert.strictEqual(n(CALC.vat({ mode: 'fromTotal', amount: 1100000 }).head.value), 100000);
+});
+test('중개수수료', () => {
+  const f = (o) => n(CALC['brokerage-fee'](Object.assign({ property: 'house' }, o)).head.value);
+  assert.strictEqual(f({ deal: 'sale', price: 500000000 }), 2000000);
+  assert.strictEqual(f({ deal: 'sale', price: 190000000 }), 800000); // 한도
+  assert.strictEqual(f({ deal: 'sale', price: 1000000000 }), 5000000);
+  assert.strictEqual(f({ deal: 'jeonse', price: 300000000 }), 900000);
+  assert.strictEqual(f({ deal: 'monthly', price: 10000000, monthly: 500000 }), 240000); // 6천만 × 0.4%
+  assert.strictEqual(f({ deal: 'monthly', price: 5000000, monthly: 300000 }), 130000); // 5백+30×70=2,600만 × 0.5%
+});
+test('전월세 전환', () => {
+  assert.strictEqual(n(CALC['rent-conversion']({ mode: 'toMonthly', jeonse: 300000000, deposit: 100000000, rate: 4.5 }).head.value), 750000);
+  assert.strictEqual(n(CALC['rent-conversion']({ mode: 'toJeonse', deposit: 100000000, rent: 750000, rate: 4.5 }).head.value), 300000000);
+});
+test('평수·퍼센트·할인·더치페이', () => {
+  assert.strictEqual(CALC.pyeong({ mode: 'toPyeong', area: 84 }).head.value, '25.41평');
+  assert.strictEqual(CALC.percent({ mode: 'of', a: '50000', b: '15' }).head.value, '7,500');
+  assert.strictEqual(CALC.percent({ mode: 'change', a: '200', b: '250' }).head.value, '+25%');
+  assert.strictEqual(n(CALC.discount({ price: 89000, rate: 30, extra: 0 }).head.value), 62300);
+  assert.strictEqual(n(CALC.discount({ price: 100000, rate: 30, extra: 10 }).head.value), 63000);
+  const d = CALC['dutch-pay']({ total: 137500, people: 4, unit: '100' });
+  assert.strictEqual(n(d.head.value), 34300);
+  assert.strictEqual(n(d.rows[4].v), 300);
+});
+test('만 나이·디데이', () => {
+  assert.strictEqual(CALC.age({ birth: '1990-05-15', ref: '2026-05-14' }).head.value, '만 35세');
+  assert.strictEqual(CALC.age({ birth: '1990-05-15', ref: '2026-05-15' }).head.value, '만 36세');
+  assert.match(CALC.age({ birth: '1990-05-15', ref: '2026-05-15' }).rows[3].v, /말띠/);
+  const d = CALC['d-day']({ start: '2026-01-01', end: '2026-04-11', add: '100' });
+  assert.strictEqual(d.head.value, 'D-100');
+  assert.match(d.rows.find((x) => /\+100일/.test(x.l)).v, /2026\.04\.11/);
+  assert.match(d.rows.find((x) => /100일째/.test(x.l)).v, /2026\.04\.10/);
+  // 2026-01-01(목) ~ 01-08(목): 사이 평일 = 2,5,6,7,8 → 5일
+  assert.strictEqual(CALC['d-day']({ start: '2026-01-01', end: '2026-01-08', add: '' }).rows[4].v, '5일');
+  assert.strictEqual(CALC['d-day']({ start: '2026-01-08', end: '2026-01-01', add: '' }).head.value, 'D+7');
+});
+test('BMI·기초대사량·글자수', () => {
+  const b = CALC.bmi({ height: 170, weight: 65 });
+  assert.strictEqual(b.head.value, '22.5');
+  assert.strictEqual(b.rows[0].v, '정상');
+  assert.strictEqual(CALC.bmr({ sex: 'male', age: 30, height: 170, weight: 65, activity: '1.2' }).rows[0].v, '1,568kcal');
+  const c = CALC['character-count']({ text: '안녕 하세요\nab' });
+  assert.strictEqual(c.head.value, '9자');
+  assert.strictEqual(c.rows[0].v, '7자');
+  assert.strictEqual(c.rows[3].v, '14byte');
+  assert.strictEqual(c.rows[4].v, '19byte');
+});

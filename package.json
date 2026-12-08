@@ -1,0 +1,12 @@
+{
+  "name": "salimsem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "생활 계산기 모음 정적 사이트",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/calc.test.js",
+    "serve": "node build.js && npx --yes serve dist"
+  },
+  "engines": { "node": ">=18" }
+}
