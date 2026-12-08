@@ -119,3 +119,19 @@ test('BMI·기초대사량·글자수', () => {
   assert.strictEqual(c.rows[3].v, '14byte');
   assert.strictEqual(c.rows[4].v, '19byte');
 });
+test('연장·야간·휴일수당', () => {
+  const r = CALC['overtime-pay']({ size: 'over5', wage: 10000, overtime: 10, night: 4, holiday: 8, holidayOver: 2 });
+  assert.strictEqual(n(r.head.value), 150000 + 20000 + 120000 + 40000);
+  assert.strictEqual(n(CALC['overtime-pay']({ size: 'under5', wage: 10000, overtime: 10, night: 4, holiday: 0, holidayOver: 0 }).head.value), 100000);
+});
+test('해고예고수당·연차수당', () => {
+  assert.strictEqual(n(CALC['dismissal-pay']({ wage: 10320, hours: 8, noticed: 0 }).head.value), 2476800);
+  assert.strictEqual(n(CALC['dismissal-pay']({ wage: 10320, hours: 8, noticed: 20 }).head.value), 2476800);
+  assert.match(CALC['dismissal-pay']({ wage: 10320, hours: 8, noticed: 30 }).head.value, /대상 아님/);
+  assert.strictEqual(n(CALC['leave-pay']({ wage: 11962, hours: 8, days: 5 }).head.value), 478480);
+});
+test('3.3% 세금', () => {
+  assert.strictEqual(n(CALC['freelance-tax']({ mode: 'fromGross', amount: 1000000 }).head.value), 967000);
+  assert.strictEqual(n(CALC['freelance-tax']({ mode: 'fromNet', amount: 967000 }).head.value), 1000000);
+  assert.strictEqual(n(CALC['freelance-tax']({ mode: 'fromGross', amount: 123450 }).head.value), 123450 - 3700 - 370);
+});

@@ -1,8 +1,8 @@
 // 사이트 전역 설정 — 도메인 구매·애드센스 승인 후 이 파일만 고치고 `npm run build` 하면 됩니다.
 module.exports = {
   name: '바로셈',
-  tagline: '생활 계산기 모음',
-  description: '숫자만 넣으면 계산서가 바로 나옵니다. 연봉 실수령액, 퇴직금, 대출 이자, 중개수수료, 만 나이까지 무료로 계산하세요.',
+  tagline: '급여·근로 계산기',
+  description: '연봉 실수령액, 주휴수당, 퇴직금, 실업급여, 연차를 2027년 기준으로 계산합니다. 일하는 사람이 알아야 할 급여 제도도 쉽게 정리했습니다.',
 
   // 도메인 구매 후 실제 주소로 교체 (끝에 / 없이). canonical, sitemap, OG 태그에 쓰입니다.
   siteUrl: 'https://calcmaru.tnrns144.workers.dev',

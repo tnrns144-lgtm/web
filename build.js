@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const config = require('./site.config.js');
 const { categories, calculators } = require('./src/calculators.js');
-const staticPages = require('./src/pages.js');
+const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js')];
 const calcApi = require('./src/assets/calc.js');
 const { CALC } = calcApi;
 
@@ -91,7 +91,7 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     config.ga4 ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(config.ga4)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(config.ga4)}');</script>` : ''
   ].filter(Boolean).join('\n');
 
-  const nav = categories.map((c) => `<a href="${url('/#' + c.id)}">${esc(c.name)}</a>`).join('');
+  const nav = categories.slice(0, 2).map((c) => `<a href="${url('/#' + c.id)}">${esc(c.name)}</a>`).join('') + `<a href="${url('/#guide')}">읽을거리</a><a href="${url('/#finance')}">생활 계산</a>`;
   const footCols = categories.map((c) => `<div><p class="foot-h">${esc(c.name)}</p><ul>${calculators.filter((k) => k.cat === c.id).map((k) => `<li><a href="${url('/' + k.slug + '/')}">${esc(k.name)}</a></li>`).join('')}</ul></div>`).join('');
 
   return `<!doctype html>
@@ -112,11 +112,10 @@ ${body}
 </main>
 <footer class="foot">
   <div class="wrap">
-    <nav class="foot-cols" aria-label="전체 계산기">${footCols}</nav>
+    <nav class="foot-cols" aria-label="전체 계산기">${footCols}<div><p class="foot-h">읽을거리</p><ul>${guides.map((g) => `<li><a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a></li>`).join('')}</ul></div></nav>
     <p class="foot-note">계산 결과는 참고용 추정치이며 법적 효력이 없습니다. 세금, 급여, 계약처럼 중요한 결정은 관련 기관이나 전문가에게 확인하세요.</p>
     <div class="foot-bottom">
       <span>© ${new Date().getFullYear()} ${esc(config.name)}</span>
-      ${guides.map((g) => `<a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a>`).join('')}
       <a href="${url('/about/')}">사이트 소개</a>
       <a href="${url('/privacy/')}">개인정보처리방침</a>
       <a href="${url('/terms/')}">이용약관</a>
@@ -228,7 +227,7 @@ function calcPage(c) {
 
 // ── 홈 ──
 function homePage() {
-  const popular = ['salary', 'severance', 'loan', 'unemployment-benefit', 'age', 'character-count'].map((s) => calculators.find((c) => c.slug === s));
+  const popular = ['salary', 'weekly-holiday-pay', 'severance', 'unemployment-benefit', 'overtime-pay', 'freelance-tax'].map((s) => calculators.find((c) => c.slug === s));
   const sample = CALC.salary({ year: 'auto', basis: 'annual', amount: 40000000, severance: 'separate', nontax: 200000, family: 1, kids: 0 });
   const sections = categories.map((cat, i) => `
   <section class="cat" id="${cat.id}">
@@ -236,17 +235,17 @@ function homePage() {
     <ul class="link-list">
       ${calculators.filter((c) => c.cat === cat.id).map((c) => `<li data-k="${esc((c.name + ' ' + c.short + ' ' + c.intro).toLowerCase())}"><a href="${url('/' + c.slug + '/')}"><strong>${esc(c.name)}</strong><span>${esc(c.intro)}</span></a></li>`).join('\n      ')}
     </ul>
-  </section>${i === 0 ? adSlot('homeList', 'ad-narrow') : ''}`).join('\n');
+  </section>${i === 0 ? adSlot('homeList', 'ad-narrow') : ''}`);
 
   const body = `
 <div class="hero">
   <div class="wrap hero-in">
     <div class="hero-text">
-      <h1>숫자만 넣으세요.<br>계산서는 바로 나옵니다.</h1>
-      <p class="lead">연봉 실수령액부터 중개수수료까지 ${calculators.length}가지 생활 계산. 무엇을 더하고 뺐는지 영수증처럼 한 줄씩 보여드립니다.</p>
+      <h1>일한 만큼 받고 있는지<br>숫자로 확인하세요.</h1>
+      <p class="lead">월급 실수령액, 주휴수당, 퇴직금, 실업급여를 2027년 기준으로 계산합니다. 무엇을 더하고 뺐는지 영수증처럼 한 줄씩 보여드립니다.</p>
       <form class="search" role="search" onsubmit="return false">
         <label class="sr" for="q">계산기 검색</label>
-        <input id="q" type="search" placeholder="계산기 검색 (퇴직금, 대출, 나이)" autocomplete="off">
+        <input id="q" type="search" placeholder="계산기 검색 (주휴수당, 퇴직금, 연차)" autocomplete="off">
       </form>
       <p class="chips"><span class="sr">많이 찾는 계산기</span>${popular.map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short)}</a>`).join('')}</p>
     </div>
@@ -265,8 +264,10 @@ function homePage() {
   ${adsOn ? adRail('homeLeft', 'l') : ''}
   <div class="wrap page">
     <p class="no-result" id="no-result" hidden>찾는 계산기가 없습니다. 다른 낱말로 검색하거나 아래 목록에서 골라 보세요.</p>
-    ${sections}
-    ${guides.length ? `<section class="cat" id="guide"><div class="cat-head"><h2>한눈에 보는 표</h2><p>계산기 없이 바로 찾아보는 정리 자료</p></div><ul class="link-list">${guides.map((g) => `<li data-k="${esc((g.title + ' ' + g.short + ' ' + g.intro).toLowerCase())}"><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul></section>` : ''}
+    ${sections.slice(0, 2).join('\n')}
+    ${guides.length ? `<section class="cat" id="guide"><div class="cat-head"><h2>읽을거리</h2><p>헷갈리는 제도를 조건과 숫자로 정리한 글</p></div><ul class="link-list">${guides.map((g) => `<li data-k="${esc((g.title + ' ' + g.short + ' ' + g.intro).toLowerCase())}"><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul></section>` : ''}
+    <p class="more-head">급여 말고도 자주 쓰는 계산</p>
+    ${sections.slice(2).join('\n')}
   </div>
   ${adsOn ? adRail('homeRight', 'r') : ''}
 </div>`;
@@ -275,7 +276,7 @@ function homePage() {
     { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: calculators.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, url: abs('/' + c.slug + '/') })) }
   ];
   const scripts = `<script src="${asset('home.js')}" defer></script>`;
-  return layout({ pathName: '/', title: `${config.name} - ${config.tagline} | 연봉·퇴직금·대출·날짜 계산`, desc: config.description, body, jsonld, scripts });
+  return layout({ pathName: '/', title: `${config.name} - ${config.tagline} | 연봉 실수령액·주휴수당·퇴직금·실업급여`, desc: config.description, body, jsonld, scripts });
 }
 
 // ── 안내 페이지 ──
@@ -286,6 +287,7 @@ function infoPage(p) {
   <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>${esc(p.title)}</span></nav>
   <h1>${esc(p.title)}</h1>
   <article class="prose">${p.html(ctx).trim()}</article>
+  ${p.guide ? `${adSlot('calcMiddle')}<section class="related"><h2>다른 글과 계산기</h2><ul class="link-list">${[...guides.filter((g) => g.slug !== p.slug).map((g) => ({ href: g.slug, name: g.short, text: g.intro })), ...calculators.filter((c) => c.cat === 'pay' || c.cat === 'leave').slice(0, 4).map((c) => ({ href: c.slug, name: c.name, text: c.intro }))].map((x) => `<li><a href="${url('/' + x.href + '/')}"><strong>${esc(x.name)}</strong><span>${esc(x.text)}</span></a></li>`).join('')}</ul></section>` : ''}
 </div>`;
   return layout({ pathName: `/${p.slug}/`, title: p.title, desc: p.desc, body });
 }

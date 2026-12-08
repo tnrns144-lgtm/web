@@ -628,6 +628,89 @@
     };
   };
 
+  CALC['overtime-pay'] = function (v) {
+    var wage = num(v.wage);
+    if (wage <= 0) return { empty: '통상시급을 입력해 주세요.' };
+    var ot = num(v.overtime), night = num(v.night), hol = num(v.holiday), holOver = num(v.holidayOver);
+    if (ot + night + hol + holOver <= 0) return { empty: '연장·야간·휴일근로 시간 중 하나 이상을 입력해 주세요.' };
+    var big = v.size !== 'under5';
+    var rOt = big ? 1.5 : 1, rNight = big ? 0.5 : 0, rHol = big ? 1.5 : 1, rHolOver = big ? 2 : 1;
+    var pOt = wage * ot * rOt, pNight = wage * night * rNight, pHol = wage * hol * rHol, pHolOver = wage * holOver * rHolOver;
+    var rows = [{ l: '통상시급', v: won(wage) }];
+    if (ot) rows.push({ l: '연장근로 ' + fix(ot, 1) + '시간 × ' + rOt, v: won(pOt) });
+    if (night) rows.push({ l: '야간 가산 ' + fix(night, 1) + '시간 × ' + rNight, v: won(pNight) });
+    if (hol) rows.push({ l: '휴일근로(8시간 이내) ' + fix(hol, 1) + '시간 × ' + rHol, v: won(pHol) });
+    if (holOver) rows.push({ l: '휴일근로(8시간 초과) ' + fix(holOver, 1) + '시간 × ' + rHolOver, v: won(pHolOver) });
+    var total = pOt + pNight + pHol + pHolOver;
+    var plain = wage * (ot + hol + holOver);
+    rows.push({ l: '이 중 가산분 (법정 추가 수당)', v: won(total - plain), k: 'sep' });
+    return {
+      head: { label: '연장·야간·휴일수당 합계', value: won(total) },
+      rows: rows,
+      note: big ? '야간 가산은 밤 10시~오전 6시에 일한 시간에 통상시급의 50%를 더하는 금액입니다. 그 시간의 기본 임금이나 연장수당은 따로 계산됩니다.' : '상시 근로자 5인 미만 사업장은 가산수당 규정이 적용되지 않아, 일한 시간만큼의 시급만 계산했습니다.'
+    };
+  };
+
+  CALC['dismissal-pay'] = function (v) {
+    var wage = num(v.wage), hours = num(v.hours);
+    if (wage <= 0 || hours <= 0) return { empty: '통상시급과 1일 소정근로시간을 입력해 주세요.' };
+    var daily = wage * hours;
+    var noticed = Math.min(30, Math.max(0, Math.round(num(v.noticed))));
+    var rows = [
+      { l: '통상시급', v: won(wage) },
+      { l: '1일 통상임금 (' + fix(hours, 1) + '시간)', v: won(daily) },
+      { l: '해고 예고를 받은 날', v: '해고 ' + noticed + '일 전' }
+    ];
+    if (noticed >= 30) return { head: { label: '해고예고수당', value: '대상 아님' }, rows: rows, note: '해고일 30일 전에 예고를 받았다면 해고예고수당은 발생하지 않습니다.' };
+    return {
+      head: { label: '해고예고수당', value: won(daily * 30) },
+      rows: rows,
+      note: '30일 전에 예고하지 않으면 예고 기간이 며칠 모자라든 30일분 통상임금 전액을 지급해야 합니다. 근속 3개월 미만 등 예외에 해당하면 받을 수 없습니다.'
+    };
+  };
+
+  CALC['freelance-tax'] = function (v) {
+    var a = num(v.amount);
+    if (a <= 0) return { empty: '금액을 입력해 주세요.' };
+    var gross = a;
+    if (v.mode === 'fromNet') {
+      gross = Math.round(a / 0.967);
+      // 절사 때문에 생기는 오차 보정
+      for (var d = 0; d <= 40; d++) {
+        var g = gross + (d % 2 ? (d + 1) / 2 : -d / 2);
+        var t = floor10(g * 0.03);
+        if (g - t - floor10(t * 0.1) === a) { gross = g; break; }
+      }
+    }
+    var tax = floor10(gross * 0.03), local = floor10(tax * 0.1);
+    return {
+      head: v.mode === 'fromNet' ? { label: '계약 금액 (세전)', value: won(gross) } : { label: '실제 받는 금액', value: won(gross - tax - local) },
+      rows: [
+        { l: '계약 금액 (세전)', v: won(gross) },
+        { l: '소득세 3%', v: '-' + won(tax), k: 'minus' },
+        { l: '지방소득세 0.3%', v: '-' + won(local), k: 'minus' },
+        { l: '떼는 세금 합계', v: won(tax + local), k: 'sep' },
+        { l: '실제 받는 금액', v: won(gross - tax - local) }
+      ],
+      note: '미리 뗀 3.3%는 확정된 세금이 아닙니다. 다음 해 5월 종합소득세 신고에서 실제 세금과 비교해 더 냈으면 돌려받습니다.'
+    };
+  };
+
+  CALC['leave-pay'] = function (v) {
+    var wage = num(v.wage), hours = num(v.hours), days = num(v.days);
+    if (wage <= 0 || hours <= 0 || days <= 0) return { empty: '통상시급, 1일 소정근로시간, 남은 연차 일수를 입력해 주세요.' };
+    var daily = wage * hours;
+    return {
+      head: { label: '연차수당 (세전)', value: won(daily * days) },
+      rows: [
+        { l: '통상시급', v: won(wage) },
+        { l: '1일 통상임금 (' + fix(hours, 1) + '시간)', v: won(daily) },
+        { l: '미사용 연차', v: fix(days, 1) + '일' }
+      ],
+      note: '회사가 연차 사용 촉진 절차를 법대로 밟았는데도 쓰지 않은 연차는 수당을 받을 수 없습니다. 퇴직 때 남은 연차는 촉진 여부와 관계없이 받습니다.'
+    };
+  };
+
   var api = { CALC: CALC, RATES: RATES, simpleTax: simpleTax, netPay: netPay, rateOf: rateOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.CALC = CALC; root.CALC_RATES = RATES; }
