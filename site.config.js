@@ -5,7 +5,7 @@ module.exports = {
   description: '연봉 실수령액, 퇴직금, 대출 이자, 중개수수료, 만 나이까지. 생활 속 계산을 한곳에 모은 무료 계산기 사이트입니다.',
 
   // 도메인 구매 후 실제 주소로 교체 (끝에 / 없이). canonical, sitemap, OG 태그에 쓰입니다.
-  siteUrl: 'https://example.com',
+  siteUrl: 'https://calcmaru.tnrns144.workers.dev',
   // 하위 경로에 올릴 때만 사용 (예: GitHub Pages 프로젝트 사이트라면 '/web')
   basePath: '',
 
