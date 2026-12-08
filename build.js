@@ -37,10 +37,28 @@ for (const name of fs.readdirSync(path.join(ROOT, 'src/assets'))) {
 const asset = (name) => url('/assets/' + name) + '?v=' + assetVer[name];
 
 // ── 광고 ──
-function adSlot(key) {
+// AD_PREVIEW=1 node build.js 로 빌드하면 광고 자리에 표시용 상자가 들어갑니다 (배포용 아님).
+const AD_PREVIEW = !!process.env.AD_PREVIEW;
+const AD_LABEL = { homeLeft: '홈 왼쪽 배너', homeRight: '홈 오른쪽 배너', homeList: '홈 목록 사이 (좁은 화면)', calcMiddle: '계산기 중간 배너', calcEnd: '계산기 맨 아래 배너' };
+const adsOn = AD_PREVIEW || !!ADS.client;
+
+function adIns(key, style, extra = '') {
+  if (AD_PREVIEW) return `<div class="ad-preview" style="${style}">광고 · ${AD_LABEL[key]}</div>`;
   if (!ADS.client || !SLOTS[key]) return '';
-  return `<div class="ad" aria-label="광고"><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(ADS.client)}" data-ad-slot="${esc(SLOTS[key])}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>`;
+  return `<ins class="adsbygoogle" style="${style}" data-ad-client="${esc(ADS.client)}" data-ad-slot="${esc(SLOTS[key])}"${extra}></ins>`;
 }
+// 본문 폭에 맞춰 크기가 정해지는 가로 배너
+function adSlot(key, cls = '') {
+  const ins = adIns(key, 'display:block', ' data-ad-format="auto" data-full-width-responsive="true"');
+  return ins ? `<div class="ad${cls ? ' ' + cls : ''}" aria-label="광고">${ins}</div>` : '';
+}
+// 홈 양옆 세로 배너 (160×600, 넓은 화면에서만 보임)
+function adRail(key, side) {
+  const ins = adIns(key, 'display:inline-block;width:160px;height:600px');
+  return `<aside class="rail rail-${side}"${ins ? ' aria-label="광고"' : ''}>${ins}</aside>`;
+}
+// 화면에 보이는 광고 단위만 요청 (숨겨진 단위를 요청하면 오류가 나므로)
+const AD_PUSH = ADS.client ? `<script>document.querySelectorAll('ins.adsbygoogle').forEach(function(e){if(e.offsetWidth>0)(window.adsbygoogle=window.adsbygoogle||[]).push({})});</script>` : '';
 
 // ── 공통 레이아웃 ──
 function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noindex = false }) {
@@ -103,6 +121,7 @@ ${body}
   </div>
 </footer>
 ${scripts}
+${AD_PUSH}
 </body>
 </html>
 `;
@@ -171,11 +190,10 @@ function calcPage(c) {
     </section>
   </div>
   <div id="r-table"></div>
-  ${adSlot('afterResult')}
+  ${adSlot('calcMiddle')}
 
   <article class="prose">
     ${c.article.trim()}
-    ${adSlot('inArticle')}
     <h2>자주 묻는 질문</h2>
     <dl class="faq">
       ${c.faq.map(([q, a]) => `<div><dt>${esc(q)}</dt><dd>${esc(a)}</dd></div>`).join('\n      ')}
@@ -188,6 +206,7 @@ function calcPage(c) {
       ${[...related, ...others].map((k) => `<li><a href="${url('/' + k.slug + '/')}"><strong>${esc(k.name)}</strong><span>${esc(k.intro)}</span></a></li>`).join('\n      ')}
     </ul>
   </section>
+  ${adSlot('calcEnd')}
 </div>`;
 
   const jsonld = [
@@ -212,7 +231,7 @@ function homePage() {
     <ul class="link-list">
       ${calculators.filter((c) => c.cat === cat.id).map((c) => `<li data-k="${esc((c.name + ' ' + c.short + ' ' + c.intro).toLowerCase())}"><a href="${url('/' + c.slug + '/')}"><strong>${esc(c.name)}</strong><span>${esc(c.intro)}</span></a></li>`).join('\n      ')}
     </ul>
-  </section>${i === 0 ? adSlot('homeList') : ''}`).join('\n');
+  </section>${i === 0 ? adSlot('homeList', 'ad-narrow') : ''}`).join('\n');
 
   const body = `
 <div class="hero">
@@ -226,9 +245,13 @@ function homePage() {
     <p class="chips"><span class="sr">많이 찾는 계산기</span>${popular.map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short)}</a>`).join('')}</p>
   </div>
 </div>
-<div class="wrap page">
-  <p class="no-result" id="no-result" hidden>찾는 계산기가 없습니다. 다른 낱말로 검색하거나 아래 목록에서 골라 보세요.</p>
-  ${sections}
+<div class="${adsOn ? 'home-grid' : ''}">
+  ${adsOn ? adRail('homeLeft', 'l') : ''}
+  <div class="wrap page">
+    <p class="no-result" id="no-result" hidden>찾는 계산기가 없습니다. 다른 낱말로 검색하거나 아래 목록에서 골라 보세요.</p>
+    ${sections}
+  </div>
+  ${adsOn ? adRail('homeRight', 'r') : ''}
 </div>`;
   const jsonld = [
     { '@context': 'https://schema.org', '@type': 'WebSite', name: config.name, alternateName: `${config.name} ${config.tagline}`, url: abs('/'), description: config.description, inLanguage: 'ko' },

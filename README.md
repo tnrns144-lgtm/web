@@ -23,7 +23,7 @@ npm run serve   # 빌드 후 로컬에서 미리보기
 | 문의 이메일 | `contactEmail` | 문의·개인정보처리방침 페이지에 표시 (심사 전 필수) |
 | 검색 등록 | `googleSiteVerification`, `naverSiteVerification` | 서치 콘솔·네이버 서치어드바이저 소유 확인 |
 | 애드센스 | `adsense.client` | 광고 스크립트 삽입, `ads.txt` 자동 생성 |
-| 광고 단위 | `adsense.slots` | 결과 아래·글 중간·홈 목록 위치에 수동 광고 |
+| 광고 단위 | `adsense.slots` | 홈 양옆 세로 배너, 계산기 중간·맨 아래 배너 |
 | 통계 | `ga4` | Google Analytics 4 |
 
 ## 구조

@@ -129,7 +129,16 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .schedule th, .schedule td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .schedule th:first-child, .schedule td:first-child { text-align: left; color: var(--muted); }
 
-.ad { margin: 28px 0; min-height: 100px; }
+.ad { margin: 28px 0; min-height: 100px; text-align: center; }
+.page > .ad:last-child { margin-bottom: 0; }
+.ad-preview { display: flex !important; align-items: center; justify-content: center; min-height: 110px; border: 3px dashed var(--stamp); background: #fdecea; color: var(--stamp); font-weight: 800; border-radius: 12px; text-align: center; padding: 8px; }
+.rail { display: none; }
+@media (min-width: 1440px) {
+  .home-grid { display: grid; grid-template-columns: 160px minmax(0, 1040px) 160px; justify-content: center; gap: 24px; align-items: start; }
+  .home-grid > .wrap { width: 100%; margin: 0; }
+  .rail { display: block; position: sticky; top: 24px; margin-top: 68px; width: 160px; min-height: 600px; }
+  .ad-narrow { display: none; }
+}
 
 /* 설명 글 */
 .prose { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 12px 28px 28px; margin-top: 32px; }
