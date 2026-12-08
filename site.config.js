@@ -5,7 +5,7 @@ module.exports = {
   description: '연봉 실수령액, 주휴수당, 퇴직금, 실업급여, 연차를 2027년 기준으로 계산합니다. 일하는 사람이 알아야 할 급여 제도도 쉽게 정리했습니다.',
 
   // 도메인 구매 후 실제 주소로 교체 (끝에 / 없이). canonical, sitemap, OG 태그에 쓰입니다.
-  siteUrl: 'https://calcmaru.tnrns144.workers.dev',
+  siteUrl: 'https://ilhanmankeum.com',
   // 하위 경로에 올릴 때만 사용 (예: GitHub Pages 프로젝트 사이트라면 '/web')
   basePath: '',
 
