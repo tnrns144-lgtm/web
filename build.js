@@ -231,7 +231,13 @@ function calcPage(c) {
 function homePage() {
   const popular = ['salary', 'weekly-holiday-pay', 'severance', 'unemployment-benefit', 'overtime-pay', 'freelance-tax'].map((s) => calculators.find((c) => c.slug === s));
   const sample = CALC.salary({ year: 'auto', basis: 'annual', amount: 40000000, severance: 'separate', nontax: 200000, family: 1, kids: 0 });
-  const sections = categories.map((cat, i) => `
+  const sections = categories.map((cat, i) => i >= 2 ? `
+  <section class="cat cat-mini" id="${cat.id}">
+    <h2>${esc(cat.name)}</h2>
+    <ul class="mini-list">
+      ${calculators.filter((c) => c.cat === cat.id).map((c) => `<li data-k="${esc((c.name + ' ' + c.short + ' ' + c.intro).toLowerCase())}"><a href="${url('/' + c.slug + '/')}" title="${esc(c.intro)}">${esc(c.name)}</a></li>`).join('\n      ')}
+    </ul>
+  </section>` : `
   <section class="cat" id="${cat.id}">
     <div class="cat-head"><h2>${esc(cat.name)}</h2><p>${esc(cat.desc)}</p></div>
     <ul class="link-list">
@@ -269,7 +275,7 @@ function homePage() {
   <div class="wrap page">
     <p class="no-result" id="no-result" hidden>찾는 계산기가 없습니다. 다른 낱말로 검색하거나 아래 목록에서 골라 보세요.</p>
     ${sections.slice(0, 2).join('\n')}
-    ${guides.length ? `<section class="cat" id="guide"><div class="cat-head"><h2>읽을거리</h2><p>헷갈리는 제도를 조건과 숫자로 정리한 글</p></div><ul class="link-list">${guides.map((g) => `<li data-k="${esc((g.title + ' ' + g.short + ' ' + g.intro).toLowerCase())}"><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul></section>` : ''}
+    ${guides.length ? `<section class="cat" id="guide"><div class="cat-head"><h2>읽을거리</h2><p>헷갈리는 제도를 조건과 숫자로 정리한 글</p></div><ul class="read-list">${guides.map((g) => `<li data-k="${esc((g.title + ' ' + g.short + ' ' + g.intro).toLowerCase())}"><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul></section>` : ''}
     <p class="more-head">급여 말고도 자주 쓰는 계산</p>
     ${sections.slice(2).join('\n')}
   </div>
