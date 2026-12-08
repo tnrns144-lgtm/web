@@ -54,8 +54,7 @@ ${salaryTable(calc.netPay, 2026)}
     panels.forEach(function (p) { p.hidden = p.dataset.year !== year; });
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.year); }); });
-  var y = String(new Date().getFullYear());
-  show(document.querySelector('.year-panel[data-year="' + y + '"]') ? y : '2027');
+  show('2027');
 })();
 </script>
 <h2>표를 볼 때 알아둘 점</h2>
