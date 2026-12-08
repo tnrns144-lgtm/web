@@ -15,7 +15,7 @@ module.exports = {
 
   // 검색엔진 소유 확인 메타 태그 값 (content 값만 입력)
   googleSiteVerification: '',
-  naverSiteVerification: '',
+  naverSiteVerification: 'f99259fe8b5dd834ee83e4e0949ff412b09a7e40',
 
   // Google Analytics 4 측정 ID (예: 'G-XXXXXXXXXX'). 비워 두면 삽입하지 않습니다.
   ga4: '',
