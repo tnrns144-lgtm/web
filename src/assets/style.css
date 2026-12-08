@@ -162,6 +162,11 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .prose .num-table td, .prose .num-table th { text-align: right; white-space: nowrap; }
 .prose .num-table tbody tr:nth-child(even) { background: #f6f8f6; }
 .prose .num-table td:last-child { background: #fff8cc; }
+.year-tabs { display: flex; gap: 8px; margin: 4px 0 18px; }
+.year-tabs button { min-height: 44px; padding: 8px 22px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--paper); color: var(--muted); font-weight: 700; font-size: 16px; cursor: pointer; }
+.year-tabs button:hover { border-color: var(--blue); color: var(--blue-deep); }
+.year-tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.year-panel h3 { margin-top: 0; }
 .faq { margin: 0; }
 .faq > div { padding: 16px 0; border-top: 1px solid var(--line); }
 .faq dt { font-weight: 700; margin-bottom: 6px; }

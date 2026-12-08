@@ -30,12 +30,34 @@ module.exports = [
 <li>비과세 식대 월 20만 원, 퇴직금은 연봉과 별도</li>
 <li>소득세는 근로소득 간이세액표 산식으로 계산한 추정치이며 금액 단위는 원입니다.</li>
 </ul>
-<h2>2027년 연봉 실수령액표</h2>
+<h2 id="table">연도별 실수령액표</h2>
+<div class="year-tabs" role="tablist" aria-label="기준 연도 선택">
+  <button type="button" role="tab" id="tab-2027" aria-controls="panel-2027" aria-selected="true" data-year="2027">2027년</button>
+  <button type="button" role="tab" id="tab-2026" aria-controls="panel-2026" aria-selected="false" data-year="2026">2026년</button>
+</div>
+<div class="year-panel" role="tabpanel" id="panel-2027" aria-labelledby="tab-2027" data-year="2027">
+<h3>2027년 연봉 실수령액표</h3>
 <p>2027년은 국민연금 보험료율이 5.0%(근로자 부담)로, 장기요양보험료율이 건강보험료의 13.90%로 오릅니다. 건강보험(3.595%)과 고용보험(0.9%) 요율은 2026년과 같습니다.</p>
 ${salaryTable(calc.netPay, 2027)}
-<h2>2026년 연봉 실수령액표</h2>
+</div>
+<div class="year-panel" role="tabpanel" id="panel-2026" aria-labelledby="tab-2026" data-year="2026">
+<h3>2026년 연봉 실수령액표</h3>
 <p>2026년 기준 요율은 국민연금 4.75%, 건강보험 3.595%, 장기요양보험 건강보험료의 13.14%, 고용보험 0.9%입니다.</p>
 ${salaryTable(calc.netPay, 2026)}
+</div>
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.year-tabs [role="tab"]');
+  var panels = document.querySelectorAll('.year-panel');
+  function show(year) {
+    tabs.forEach(function (t) { t.setAttribute('aria-selected', t.dataset.year === year ? 'true' : 'false'); });
+    panels.forEach(function (p) { p.hidden = p.dataset.year !== year; });
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.year); }); });
+  var y = String(new Date().getFullYear());
+  show(document.querySelector('.year-panel[data-year="' + y + '"]') ? y : '2027');
+})();
+</script>
 <h2>표를 볼 때 알아둘 점</h2>
 <ul>
 <li>같은 연봉이라도 2027년 실수령액이 2026년보다 조금 적습니다. 국민연금 보험료율이 해마다 0.5%포인트씩 올라 2033년에 13%(근로자 6.5%)가 되기 때문입니다.</li>
