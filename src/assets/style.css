@@ -158,6 +158,10 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .prose table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 15px; display: block; overflow-x: auto; }
 .prose th, .prose td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
 .prose th { background: var(--desk); font-weight: 700; white-space: nowrap; }
+.prose .num-table { max-width: none; font-variant-numeric: tabular-nums; }
+.prose .num-table td, .prose .num-table th { text-align: right; white-space: nowrap; }
+.prose .num-table tbody tr:nth-child(even) { background: #f6f8f6; }
+.prose .num-table td:last-child { background: #fff8cc; }
 .faq { margin: 0; }
 .faq > div { padding: 16px 0; border-top: 1px solid var(--line); }
 .faq dt { font-weight: 700; margin-bottom: 6px; }

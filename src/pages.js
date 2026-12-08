@@ -1,5 +1,55 @@
 // 안내 페이지 (애드센스 심사에 필요한 소개·개인정보처리방침·약관·문의)
+
+// 연봉별 실수령액표 (계산기와 같은 로직으로 빌드 때 생성)
+function salaryRows(netPay, year) {
+  const list = [];
+  for (let a = 2400; a <= 10000; a += 200) list.push(a);
+  for (let a = 11000; a <= 15000; a += 1000) list.push(a);
+  list.push(20000);
+  const w = (n) => Math.round(n).toLocaleString('ko-KR');
+  return list.map((man) => {
+    const p = netPay({ year, monthly: man * 10000 / 12, nontax: 200000, family: 1, kids: 0 });
+    const ins = p.pension + p.health + p.care + p.emp;
+    return `<tr><th scope="row">${w(man)}만</th><td>${w(p.monthly)}</td><td>${w(ins)}</td><td>${w(p.tax + p.local)}</td><td>${w(p.deduct)}</td><td><strong>${w(p.net)}</strong></td></tr>`;
+  }).join('');
+}
+function salaryTable(netPay, year) {
+  return `<table class="num-table"><thead><tr><th>연봉</th><th>월 급여(세전)</th><th>4대보험</th><th>소득세·지방세</th><th>공제 합계</th><th>월 실수령액</th></tr></thead><tbody>${salaryRows(netPay, year)}</tbody></table>`;
+}
+
 module.exports = [
+  {
+    slug: 'salary-table', title: '연봉 실수령액표 2027년·2026년', guide: true,
+    short: '연봉 실수령액표', intro: '연봉 2,400만 원부터 2억 원까지 월 실수령액을 표로 정리했습니다.',
+    desc: '2027년·2026년 연봉별 월 실수령액표. 연봉 2,400만 원부터 2억 원까지 4대보험과 소득세를 뺀 세후 월급을 한눈에 확인하세요.',
+    html: ({ url, calc }) => `
+<p>연봉별로 한 달에 실제 받는 금액을 표로 정리했습니다. 내 조건에 맞춰 정확히 계산하려면 <a href="${url('/salary/')}">연봉 실수령액 계산기</a>를 이용하세요.</p>
+<h2>계산 기준</h2>
+<ul>
+<li>부양가족 1명(본인), 8~20세 자녀 없음</li>
+<li>비과세 식대 월 20만 원, 퇴직금은 연봉과 별도</li>
+<li>소득세는 근로소득 간이세액표 산식으로 계산한 추정치이며 금액 단위는 원입니다.</li>
+</ul>
+<h2>2027년 연봉 실수령액표</h2>
+<p>2027년은 국민연금 보험료율이 5.0%(근로자 부담)로, 장기요양보험료율이 건강보험료의 13.90%로 오릅니다. 건강보험(3.595%)과 고용보험(0.9%) 요율은 2026년과 같습니다.</p>
+${salaryTable(calc.netPay, 2027)}
+<h2>2026년 연봉 실수령액표</h2>
+<p>2026년 기준 요율은 국민연금 4.75%, 건강보험 3.595%, 장기요양보험 건강보험료의 13.14%, 고용보험 0.9%입니다.</p>
+${salaryTable(calc.netPay, 2026)}
+<h2>표를 볼 때 알아둘 점</h2>
+<ul>
+<li>같은 연봉이라도 2027년 실수령액이 2026년보다 조금 적습니다. 국민연금 보험료율이 해마다 0.5%포인트씩 올라 2033년에 13%(근로자 6.5%)가 되기 때문입니다.</li>
+<li>국민연금은 기준소득월액 상한(659만 원)까지만 부과되어, 월 급여가 그보다 많으면 연금 보험료가 더 늘지 않습니다.</li>
+<li>부양가족이 많으면 매달 떼는 소득세가 줄어 실수령액이 늘어납니다. 비과세 수당이 더 있어도 마찬가지입니다.</li>
+<li>매달 뗀 소득세는 임시 금액이고, 실제 세금은 다음 해 연말정산에서 확정됩니다.</li>
+</ul>
+<h2>자주 묻는 질문</h2>
+<dl class="faq">
+<div><dt>연봉 3,000만 원이면 월급이 얼마인가요?</dt><dd>세전 월급은 250만 원이고, 위 기준으로 4대보험과 세금을 빼면 2027년에는 약 ${Math.round(calc.netPay({ year: 2027, monthly: 2500000, nontax: 200000, family: 1 }).net / 10000)}만 원을 받습니다.</dd></div>
+<div><dt>연봉 5,000만 원의 실수령액은 얼마인가요?</dt><dd>세전 월급 약 417만 원에서 공제 후 2027년 기준 약 ${Math.round(calc.netPay({ year: 2027, monthly: 50000000 / 12, nontax: 200000, family: 1 }).net / 10000)}만 원입니다.</dd></div>
+<div><dt>연봉 1억 원이면 한 달에 얼마를 받나요?</dt><dd>세전 월급 약 833만 원에서 공제 후 2027년 기준 약 ${Math.round(calc.netPay({ year: 2027, monthly: 100000000 / 12, nontax: 200000, family: 1 }).net / 10000)}만 원입니다. 소득세 누진세율 때문에 연봉이 오를수록 실수령 비율은 낮아집니다.</dd></div>
+</dl>`
+  },
   {
     slug: 'about', title: '사이트 소개',
     desc: '바로셈은 급여, 금융, 부동산, 날짜, 건강 계산을 한곳에 모은 무료 생활 계산기 사이트입니다.',

@@ -6,7 +6,8 @@ const crypto = require('crypto');
 const config = require('./site.config.js');
 const { categories, calculators } = require('./src/calculators.js');
 const staticPages = require('./src/pages.js');
-const { CALC } = require('./src/assets/calc.js');
+const calcApi = require('./src/assets/calc.js');
+const { CALC } = calcApi;
 
 const ROOT = __dirname;
 const OUT = path.join(ROOT, 'dist');
@@ -20,6 +21,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const url = (p) => BASE + p;
 const abs = (p) => SITE + p;
 const catOf = (id) => categories.find((c) => c.id === id);
+const guides = staticPages.filter((p) => p.guide);
 
 function write(rel, content) {
   const file = path.join(OUT, rel);
@@ -114,6 +116,7 @@ ${body}
     <p class="foot-note">계산 결과는 참고용 추정치이며 법적 효력이 없습니다. 세금, 급여, 계약처럼 중요한 결정은 관련 기관이나 전문가에게 확인하세요.</p>
     <div class="foot-bottom">
       <span>© ${new Date().getFullYear()} ${esc(config.name)}</span>
+      ${guides.map((g) => `<a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a>`).join('')}
       <a href="${url('/about/')}">사이트 소개</a>
       <a href="${url('/privacy/')}">개인정보처리방침</a>
       <a href="${url('/terms/')}">이용약관</a>
@@ -263,6 +266,7 @@ function homePage() {
   <div class="wrap page">
     <p class="no-result" id="no-result" hidden>찾는 계산기가 없습니다. 다른 낱말로 검색하거나 아래 목록에서 골라 보세요.</p>
     ${sections}
+    ${guides.length ? `<section class="cat" id="guide"><div class="cat-head"><h2>한눈에 보는 표</h2><p>계산기 없이 바로 찾아보는 정리 자료</p></div><ul class="link-list">${guides.map((g) => `<li data-k="${esc((g.title + ' ' + g.short + ' ' + g.intro).toLowerCase())}"><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul></section>` : ''}
   </div>
   ${adsOn ? adRail('homeRight', 'r') : ''}
 </div>`;
@@ -276,7 +280,7 @@ function homePage() {
 
 // ── 안내 페이지 ──
 function infoPage(p) {
-  const ctx = { config, calculators, categories, url, esc, today: TODAY };
+  const ctx = { config, calculators, categories, url, esc, today: TODAY, calc: calcApi };
   const body = `
 <div class="wrap page">
   <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>${esc(p.title)}</span></nav>
