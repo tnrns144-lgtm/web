@@ -135,3 +135,42 @@ test('3.3% 세금', () => {
   assert.strictEqual(n(CALC['freelance-tax']({ mode: 'fromNet', amount: 967000 }).head.value), 1000000);
   assert.strictEqual(n(CALC['freelance-tax']({ mode: 'fromGross', amount: 123450 }).head.value), 123450 - 3700 - 370);
 });
+
+test('연봉 역산: 구한 급여의 실수령액이 목표 이상이고 100원 낮추면 목표 미만', () => {
+  const o = { target: 3000000, nontax: 200000, family: 1, kids: 0, year: 2027 };
+  const r = CALC['salary-reverse'](o);
+  const monthly = n(r.rows[1].v);
+  assert.ok(netPay({ ...o, monthly }).net >= 3000000);
+  assert.ok(netPay({ ...o, monthly: monthly - 20000 }).net < 3000000);
+  assert.strictEqual(n(r.head.value), monthly * 12);
+});
+test('연봉 비교: 차이는 두 실수령액의 차', () => {
+  const o = { nontax: 200000, family: 1, kids: 0, year: 2027 };
+  const r = CALC['salary-compare']({ ...o, a: 40000000, b: 46000000 });
+  const a = netPay({ ...o, monthly: 40000000 / 12 }).net, b = netPay({ ...o, monthly: 46000000 / 12 }).net;
+  assert.strictEqual(n(r.head.value), Math.round(b - a));
+  assert.match(CALC['salary-compare']({ ...o, a: 46000000, b: 40000000 }).head.value, /^-/);
+});
+test('육아휴직 급여: 일반 12개월, 6+6, 하한', () => {
+  // 통상임금 300만: 250×3 + 200×3 + 160×6 = 2,310만
+  assert.strictEqual(n(CALC['parental-leave-pay']({ wage: 3000000, months: 12, type: 'normal' }).head.value), 23100000);
+  // 6+6, 통상임금 500만: 250+250+300+350+400+450 = 2,000만
+  assert.strictEqual(n(CALC['parental-leave-pay']({ wage: 5000000, months: 6, type: 'both' }).head.value), 20000000);
+  // 한부모 첫 3개월 상한 300만
+  assert.strictEqual(n(CALC['parental-leave-pay']({ wage: 5000000, months: 3, type: 'single' }).head.value), 9000000);
+  // 하한 70만, 7개월 차부터 80%
+  assert.strictEqual(n(CALC['parental-leave-pay']({ wage: 500000, months: 1, type: 'normal' }).head.value), 700000);
+  assert.strictEqual(n(CALC['parental-leave-pay']({ wage: 1500000, months: 7, type: 'normal' }).head.value), 1500000 * 6 + 1200000);
+  assert.ok(CALC['parental-leave-pay']({ wage: 3000000, months: 19, type: 'normal' }).error);
+});
+test('출산전후휴가 급여: 90일, 기업 규모별 부담 주체', () => {
+  const sme = CALC['maternity-leave-pay']({ wage: 3000000, kind: 'single', size: 'sme', year: 2026 });
+  assert.strictEqual(n(sme.head.value), 8200000); // 60일 600만 + 30일 220만
+  assert.strictEqual(n(sme.rows[4].v), 6600000); // 고용보험 90일분
+  assert.strictEqual(n(sme.rows[5].v), 1600000); // 회사 차액
+  const large = CALC['maternity-leave-pay']({ wage: 3000000, kind: 'single', size: 'large', year: 2026 });
+  assert.strictEqual(n(large.head.value), 8200000);
+  assert.strictEqual(n(large.rows[5].v), 6000000);
+  // 다태아 120일(유급 75일), 통상임금이 상한보다 낮으면 전액
+  assert.strictEqual(n(CALC['maternity-leave-pay']({ wage: 2100000, kind: 'multi', size: 'sme', year: 2026 }).head.value), 8400000);
+});

@@ -80,6 +80,10 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     `<meta property="og:description" content="${esc(desc)}">`,
     `<meta property="og:url" content="${esc(canonical)}">`,
     `<meta property="og:locale" content="ko_KR">`,
+    `<meta property="og:image" content="${esc(abs('/assets/og.png'))}">`,
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="theme-color" content="#eceae4">`,
     config.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(config.googleSiteVerification)}">` : '',
     config.naverSiteVerification ? `<meta name="naver-site-verification" content="${esc(config.naverSiteVerification)}">` : '',
@@ -191,7 +195,7 @@ function calcPage(c) {
         <span class="stamp" aria-hidden="true">일한<br>만큼</span>
         <p class="r-name">${esc(c.short)}</p>
         <div id="r-body" aria-live="polite"><p class="r-empty">계산 결과가 여기에 표시됩니다.</p></div>
-        <div class="r-actions"><button type="button" class="btn-ghost" id="copy">결과 복사하기</button><span id="copied" role="status"></span></div>
+        <div class="r-actions"><button type="button" class="btn-ghost" id="copy">결과 복사하기</button><button type="button" class="btn-ghost" id="share">링크로 공유</button><span id="copied" role="status"></span></div>
       </div>
     </section>
   </div>

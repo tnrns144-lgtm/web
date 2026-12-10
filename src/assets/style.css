@@ -207,6 +207,9 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .faq dt::before { content: "Q. "; color: var(--blue); }
 .faq dd { margin: 0; color: #3c424a; }
 
+.prose .key { list-style: none; margin: 22px 0 6px; padding: 16px 20px; background: var(--blue-wash); border-left: 4px solid var(--blue); border-radius: 8px; }
+.prose .key li { margin: 4px 0; padding-left: 18px; position: relative; font-weight: 600; }
+.prose .key li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
 .related { margin-top: 40px; }
 .related h2 { font-size: 22px; margin: 0 0 14px; }
 

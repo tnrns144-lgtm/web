@@ -62,6 +62,62 @@
     });
   }
 
+  // ── 입력값 기억(브라우저에만 저장)과 링크 공유 ──
+  var KEY = 'ilhan:' + slug;
+  function fieldsToSave() {
+    var v = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name || el.tagName === 'TEXTAREA') return;
+      if (el.type === 'radio') { if (el.checked) v[el.name] = el.value; }
+      else if (el.dataset.type === 'money') v[el.name] = String(moneyValue(el));
+      else v[el.name] = el.value;
+    });
+    return v;
+  }
+  function applySaved(v) {
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name || el.tagName === 'TEXTAREA' || !Object.prototype.hasOwnProperty.call(v, el.name)) return;
+      var val = String(v[el.name]).slice(0, 40);
+      if (el.type === 'radio') { if (el.value === val) el.checked = true; }
+      else if (el.tagName === 'SELECT') { if (Array.prototype.some.call(el.options, function (o) { return o.value === val; })) el.value = val; }
+      else if (el.type === 'date') { if (/^\d{4}-\d{2}-\d{2}$/.test(val)) el.value = val; }
+      else if (el.dataset.type === 'money') { el.value = val.replace(/[^\d]/g, ''); formatMoney(el); }
+      else if (/^-?\d*\.?\d*$/.test(val)) el.value = val;
+    });
+  }
+  function fromUrl() {
+    if (!location.search || location.search.length < 2) return null;
+    var v = {}, has = false;
+    location.search.slice(1).split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i < 1) return;
+      try { v[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); has = true; } catch (e) { /* 잘못된 값은 무시 */ }
+    });
+    return has ? v : null;
+  }
+  function fromStore() {
+    try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(fieldsToSave())); } catch (e) { /* 저장을 막아 둔 브라우저 */ }
+  }
+  function shareUrl() {
+    var v = fieldsToSave();
+    var q = Object.keys(v).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(v[k]); }).join('&');
+    return location.origin + location.pathname + (q ? '?' + q : '');
+  }
+  function copyText(text, okMsg) {
+    var done = function () { copied.textContent = okMsg; setTimeout(function () { copied.textContent = ''; }, 2500); };
+    var fail = function () { copied.textContent = '복사하지 못했습니다. 직접 선택해 복사해 주세요.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+    else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (err) { fail(); }
+      document.body.removeChild(ta);
+    }
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -96,7 +152,7 @@
     total.appendChild(el('strong', 'r-total-value', r.head.value));
     body.appendChild(total);
     if (r.note) body.appendChild(el('p', 'r-note', r.note));
-    lastText = '[' + document.querySelector('h1').textContent + ']\n' + r.head.label + ': ' + r.head.value + '\n' + lines.join('\n') + '\n' + location.href;
+    lastText = '[' + document.querySelector('h1').textContent + ']\n' + r.head.label + ': ' + r.head.value + '\n' + lines.join('\n') + '\n' + shareUrl();
 
     if (r.table) {
       var wrap = el('div', 'schedule');
@@ -127,32 +183,35 @@
 
   form.addEventListener('input', function (e) {
     if (e.target.dataset && e.target.dataset.type === 'money') formatMoney(e.target);
-    render();
+    render(); save();
   });
-  form.addEventListener('change', render);
+  form.addEventListener('change', function () { render(); save(); });
   form.addEventListener('submit', function (e) { e.preventDefault(); });
 
   document.getElementById('reset').addEventListener('click', function () {
-    form.reset();
+    HTMLFormElement.prototype.reset.call(form); // 버튼 id가 reset이라 form.reset은 버튼을 가리킨다
     setDefaults();
+    try { localStorage.removeItem(KEY); } catch (e) { /* 무시 */ }
+    if (location.search && history.replaceState) history.replaceState(null, '', location.pathname);
     render();
   });
 
   document.getElementById('copy').addEventListener('click', function () {
     if (!lastText) { copied.textContent = '복사할 결과가 없습니다.'; return; }
-    var done = function () { copied.textContent = '결과를 복사했습니다.'; setTimeout(function () { copied.textContent = ''; }, 2500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(lastText).then(done, function () { copied.textContent = '복사하지 못했습니다. 결과를 직접 선택해 복사해 주세요.'; });
-    } else {
-      var ta = document.createElement('textarea');
-      ta.value = lastText; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (err) { copied.textContent = '복사하지 못했습니다. 결과를 직접 선택해 복사해 주세요.'; }
-      document.body.removeChild(ta);
-    }
+    copyText(lastText, '결과를 복사했습니다.');
+  });
+  var shareBtn = document.getElementById('share');
+  if (shareBtn) shareBtn.addEventListener('click', function () {
+    var link = shareUrl();
+    if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      navigator.share({ title: document.title, url: link }).catch(function () { /* 취소 */ });
+    } else copyText(link, '이 입력값이 담긴 링크를 복사했습니다.');
   });
 
   var now = new Date();
   document.getElementById('r-date').textContent = now.getFullYear() + '.' + pad(now.getMonth() + 1) + '.' + pad(now.getDate());
   setDefaults();
+  var initial = fromUrl() || fromStore();
+  if (initial) applySaved(initial);
   render();
 })();

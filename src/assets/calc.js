@@ -6,8 +6,8 @@
   // pension/health/emp: 근로자 부담 요율, care: 건강보험료 대비 장기요양보험료율
   // pLow/pHigh: 국민연금 기준소득월액 하한/상한, ubMax: 구직급여 1일 상한액
   var RATES = {
-    2026: { minWage: 10320, pension: 0.0475, pLow: 410000, pHigh: 6590000, health: 0.03595, care: 0.1314, emp: 0.009, ubMax: 68100 },
-    2027: { minWage: 10700, pension: 0.05, pLow: 410000, pHigh: 6590000, health: 0.03595, care: 0.139, emp: 0.009, ubMax: 68100 }
+    2026: { minWage: 10320, pension: 0.0475, pLow: 410000, pHigh: 6590000, health: 0.03595, care: 0.1314, emp: 0.009, ubMax: 68100, matCap: 2200000 },
+    2027: { minWage: 10700, pension: 0.05, pLow: 410000, pHigh: 6590000, health: 0.03595, care: 0.139, emp: 0.009, ubMax: 68100, matCap: 2200000 }
   };
   var YEARS = Object.keys(RATES).map(Number);
 
@@ -708,6 +708,116 @@
         { l: '미사용 연차', v: fix(days, 1) + '일' }
       ],
       note: '회사가 연차 사용 촉진 절차를 법대로 밟았는데도 쓰지 않은 연차는 수당을 받을 수 없습니다. 퇴직 때 남은 연차는 촉진 여부와 관계없이 받습니다.'
+    };
+  };
+
+  // 목표 실수령액 → 필요한 세전 월급 (이분 탐색)
+  function grossFor(target, o) {
+    var lo = target, hi = target * 3 + 1000000;
+    for (var i = 0; i < 60; i++) {
+      var mid = (lo + hi) / 2;
+      if (netPay({ year: o.year, monthly: mid, nontax: o.nontax, family: o.family, kids: o.kids }).net >= target) hi = mid; else lo = mid;
+    }
+    return Math.ceil(hi / 100) * 100;
+  }
+
+  CALC['salary-reverse'] = function (v) {
+    var target = num(v.target);
+    if (target <= 0) return { empty: '받고 싶은 월 실수령액을 입력해 주세요.' };
+    var monthly = grossFor(target, v);
+    var p = netPay({ year: v.year, monthly: monthly, nontax: v.nontax, family: v.family, kids: v.kids });
+    return {
+      head: { label: '필요한 연봉 (세전)', value: won(monthly * 12) },
+      rows: [
+        { l: '목표 월 실수령액', v: won(target) },
+        { l: '필요한 월 급여 (세전)', v: won(monthly) },
+        { l: '4대보험', v: '-' + won(p.pension + p.health + p.care + p.emp), k: 'minus' },
+        { l: '소득세·지방소득세', v: '-' + won(p.tax + p.local), k: 'minus' },
+        { l: '이 급여의 월 실수령액', v: won(p.net), k: 'sep' },
+        { l: '퇴직금 포함 연봉이라면', v: won(monthly * 13) }
+      ],
+      note: p.year + '년 요율로 계산한 추정치입니다. 연봉 협상에서는 이 금액보다 조금 여유 있게 잡는 것이 안전합니다.'
+    };
+  };
+
+  CALC['salary-compare'] = function (v) {
+    var a = num(v.a), b = num(v.b);
+    if (a <= 0 || b <= 0) return { empty: '현재 연봉과 바뀌는 연봉을 입력해 주세요.' };
+    var o = function (y) { return netPay({ year: v.year, monthly: y / 12, nontax: v.nontax, family: v.family, kids: v.kids }); };
+    var pa = o(a), pb = o(b), dGross = (b - a) / 12, dNet = pb.net - pa.net;
+    var sign = function (n) { return (n > 0 ? '+' : n < 0 ? '-' : '') + won(Math.abs(n)); };
+    var keep = dGross !== 0 ? dNet / dGross * 100 : 0;
+    return {
+      head: { label: '월 실수령액 차이', value: sign(dNet) },
+      rows: [
+        { l: '현재 연봉의 월 실수령액', v: won(pa.net) },
+        { l: '바뀌는 연봉의 월 실수령액', v: won(pb.net) },
+        { l: '연봉 인상률', v: (b >= a ? '+' : '-') + fix(Math.abs(b - a) / a * 100, 1) + '%', k: 'sep' },
+        { l: '월 세전 급여 차이', v: sign(dGross) },
+        { l: '늘어나는 4대보험·세금 (월)', v: sign(dGross - dNet) },
+        { l: '연 실수령액 차이', v: sign(dNet * 12) }
+      ],
+      note: dGross !== 0 ? '세전 인상분 가운데 약 ' + fix(keep, 0) + '%가 실제 통장에 들어옵니다. 연봉이 높을수록 이 비율은 낮아집니다.' : '두 연봉이 같습니다.'
+    };
+  };
+
+  // 육아휴직 급여: 월별 지급률·상한 (2025년 개편 기준, 2027년 변경 발표 없음)
+  var MAN = 10000;
+  function parentalCap(type, m) {
+    if (m > 6) return { rate: 0.8, cap: 160 * MAN };
+    if (type === 'both') return { rate: 1, cap: [250, 250, 300, 350, 400, 450][m - 1] * MAN };
+    if (m <= 3) return { rate: 1, cap: (type === 'single' ? 300 : 250) * MAN };
+    return { rate: 1, cap: 200 * MAN };
+  }
+
+  CALC['parental-leave-pay'] = function (v) {
+    var wage = num(v.wage), months = Math.round(num(v.months));
+    if (wage <= 0 || months <= 0) return { empty: '월 통상임금과 휴직 개월 수를 입력해 주세요.' };
+    if (months > 18) return { error: '육아휴직은 자녀 1명당 최대 18개월까지 쓸 수 있습니다.' };
+    var total = 0, body = [], first = 0;
+    for (var m = 1; m <= months; m++) {
+      var c = parentalCap(v.type, m);
+      var pay = Math.max(Math.min(wage * c.rate, c.cap), 70 * MAN);
+      if (m === 1) first = pay;
+      total += pay;
+      body.push([m + '개월 차', (c.rate * 100) + '%', won(c.cap), won(pay)]);
+    }
+    return {
+      head: { label: '육아휴직 급여 합계', value: won(total) },
+      rows: [
+        { l: '월 통상임금', v: won(wage) },
+        { l: '휴직 기간', v: months + '개월' },
+        { l: '첫 달 급여', v: won(first) },
+        { l: '월평균 급여', v: won(total / months), k: 'sep' }
+      ],
+      note: '육아휴직 급여는 세금을 떼지 않습니다. 2025년 개편 기준이며, 휴직 중 회사가 따로 주는 돈이 있으면 급여가 줄 수 있습니다.',
+      table: { caption: '월별 육아휴직 급여', head: ['기간', '지급률', '월 상한', '받는 금액'], body: body }
+    };
+  };
+
+  CALC['maternity-leave-pay'] = function (v) {
+    var wage = num(v.wage);
+    if (wage <= 0) return { empty: '월 통상임금을 입력해 주세요.' };
+    var R = rateOf(v.year), r = R.r;
+    var cap = Math.max(r.matCap, r.minWage * 209);
+    var days = v.kind === 'multi' ? 120 : v.kind === 'premature' ? 100 : 90;
+    var paidDays = v.kind === 'multi' ? 75 : 60;
+    var restDays = days - paidDays;
+    var daily = wage / 30, capDaily = Math.min(wage, cap) / 30;
+    var insurance, company;
+    if (v.size === 'large') { company = daily * paidDays; insurance = capDaily * restDays; }
+    else { insurance = capDaily * days; company = (daily - capDaily) * paidDays; }
+    return {
+      head: { label: '휴가 기간에 받는 금액', value: won(company + insurance) },
+      rows: [
+        { l: '월 통상임금', v: won(wage) },
+        { l: '휴가 일수', v: days + '일' },
+        { l: '처음 ' + paidDays + '일 (통상임금 100%)', v: won(daily * paidDays) },
+        { l: '나머지 ' + restDays + '일 (월 상한 ' + comma(cap) + '원)', v: won(capDaily * restDays) },
+        { l: '고용보험에서 받는 금액', v: won(insurance), k: 'sep' },
+        { l: '회사에서 받는 금액', v: won(company) }
+      ],
+      note: R.year + '년 기준 추정치입니다.' + (R.year >= 2027 ? ' 2027년 상한액은 확정 고시 전이라 최저임금 월 환산액으로 계산했습니다.' : '') + ' 통상임금이 최저임금보다 낮으면 최저임금 기준으로 받습니다.'
     };
   };
 
