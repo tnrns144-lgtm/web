@@ -113,7 +113,8 @@ ${body}
 </main>
 <footer class="foot">
   <div class="wrap">
-    <nav class="foot-cols" aria-label="전체 계산기">${footCols}<div><p class="foot-h">읽을거리</p><ul>${guides.map((g) => `<li><a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a></li>`).join('')}</ul></div></nav>
+    <nav class="foot-cols" aria-label="전체 계산기">${footCols}</nav>
+    <div class="foot-guides"><p class="foot-h">읽을거리</p><ul>${guides.map((g) => `<li><a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a></li>`).join('')}</ul></div>
     <p class="foot-note">계산 결과는 참고용 추정치이며 법적 효력이 없습니다. 세금, 급여, 계약처럼 중요한 결정은 관련 기관이나 전문가에게 확인하세요.</p>
     <div class="foot-bottom">
       <span>© ${new Date().getFullYear()} ${esc(config.name)}</span>
@@ -297,7 +298,7 @@ function infoPage(p) {
   <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>${esc(p.title)}</span></nav>
   <h1>${esc(p.title)}</h1>
   <article class="prose">${p.html(ctx).trim()}</article>
-  ${p.guide ? `${adSlot('calcMiddle')}<section class="related"><h2>다른 글과 계산기</h2><ul class="link-list">${[...guides.filter((g) => g.slug !== p.slug).map((g) => ({ href: g.slug, name: g.short, text: g.intro })), ...calculators.filter((c) => c.cat === 'pay' || c.cat === 'leave').slice(0, 4).map((c) => ({ href: c.slug, name: c.name, text: c.intro }))].map((x) => `<li><a href="${url('/' + x.href + '/')}"><strong>${esc(x.name)}</strong><span>${esc(x.text)}</span></a></li>`).join('')}</ul></section>` : ''}
+  ${p.guide ? `${adSlot('calcMiddle')}<section class="related"><h2>다른 글</h2><ul class="read-list">${guides.filter((g) => g.slug !== p.slug).map((g) => `<li><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul><p class="related-calcs">계산기 바로가기 ${calculators.filter((c) => c.cat === 'pay' || c.cat === 'leave').map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short || c.name)}</a>`).join('')}</p></section>` : ''}
 </div>`;
   return layout({ pathName: `/${p.slug}/`, title: p.title, desc: p.desc, body });
 }
