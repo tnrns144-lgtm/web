@@ -88,6 +88,9 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     config.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(config.googleSiteVerification)}">` : '',
     config.naverSiteVerification ? `<meta name="naver-site-verification" content="${esc(config.naverSiteVerification)}">` : '',
     `<link rel="icon" href="${url('/favicon.svg')}" type="image/svg+xml">`,
+    `<link rel="manifest" href="${url('/manifest.webmanifest')}">`,
+    `<link rel="apple-touch-icon" href="${url('/assets/icon-180.png')}">`,
+    `<meta name="apple-mobile-web-app-title" content="${esc(config.name)}">`,
     '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>',
     '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">',
     `<link rel="stylesheet" href="${asset('style.css')}">`,
@@ -118,7 +121,7 @@ ${body}
 <footer class="foot">
   <div class="wrap">
     <nav class="foot-cols" aria-label="전체 계산기">${footCols}</nav>
-    <div class="foot-guides"><p class="foot-h">읽을거리</p><ul>${guides.map((g) => `<li><a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a></li>`).join('')}</ul></div>
+    <div class="foot-guides"><p class="foot-h">읽을거리</p><ul><li><a href="${url('/work-log/')}">근무 기록장</a></li>${guides.map((g) => `<li><a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a></li>`).join('')}</ul></div>
     <p class="foot-note">계산 결과는 참고용 추정치이며 법적 효력이 없습니다. 세금, 급여, 계약처럼 중요한 결정은 관련 기관이나 전문가에게 확인하세요.</p>
     <div class="foot-bottom">
       <span>© ${new Date().getFullYear()} ${esc(config.name)}</span>
@@ -284,6 +287,7 @@ function homePage() {
       ['quit-all', '퇴사할 때', '퇴직금·연차수당·실업급여를 한 번에'],
       ['baby-all', '아이가 생겼을 때', '출산휴가·육아휴직 급여 총액'],
       ['pay-check', '급여가 맞는지 궁금할 때', '덜 받은 돈이 있는지 점검'],
+      ['work-log', '알바 근무를 기록할 때', '달력에 찍으면 주휴수당·월급 자동 계산'],
       ['pay-table', '알바를 구할 때', '근무시간별 월급 한눈에'],
       ['salary-compare', '연봉 협상·이직할 때', '오르면 실수령액이 얼마나 느는지']
     ].map(([s, t, d]) => `<li data-k="${esc(t + ' ' + d)}"><a href="${url('/' + s + '/')}"><strong>${esc(t)}</strong><span>${esc(d)}</span></a></li>`).join('')}</ul></section>
@@ -315,18 +319,118 @@ function infoPage(p) {
   return layout({ pathName: `/${p.slug}/`, title: p.title, desc: p.desc, body });
 }
 
+// ── 근무 기록장 ──
+function workLogPage() {
+  const title = '근무 기록장 - 알바 근무시간 기록하고 주휴수당·월급 자동 계산';
+  const desc = '달력에 일한 날과 시간을 기록하면 이번 주 주휴수당과 이번 달 예상 급여를 자동으로 계산합니다. 가입·설치 없이 쓰고, 기록은 내 기기에만 저장됩니다.';
+  const body = `
+<div class="wrap page">
+  <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>근무 기록장</span></nav>
+  <h1>근무 기록장</h1>
+  <p class="lead">일한 날과 시간을 기록하면 주휴수당과 이번 달 예상 급여를 자동으로 계산합니다.</p>
+  <p class="wl-warn" id="wl-storage" hidden>이 브라우저는 저장이 막혀 있어 창을 닫으면 기록이 사라집니다. 시크릿 모드라면 일반 창에서 열어 주세요.</p>
+
+  <div class="calc" id="wl">
+    <div class="panel">
+      <div class="field">
+        <label for="wl-wage">시급</label>
+        <div class="input"><input id="wl-wage" type="text" inputmode="numeric" data-type="money" autocomplete="off"><span class="unit">원</span></div>
+      </div>
+      <div class="wl-nav">
+        <button type="button" class="wl-arrow" id="wl-prev" aria-label="이전 달">‹</button>
+        <strong id="wl-month" aria-live="polite"></strong>
+        <button type="button" class="wl-arrow" id="wl-next" aria-label="다음 달">›</button>
+        <button type="button" class="btn-ghost" id="wl-today">오늘</button>
+      </div>
+      <div class="wl-grid" id="wl-grid"></div>
+      <div class="wl-edit">
+        <p class="wl-edit-head"><strong id="wl-sel"></strong><span id="wl-state"></span></p>
+        <div class="wl-edit-row">
+          <div class="input"><label class="sr" for="wl-hours">근무시간</label><input id="wl-hours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div>
+          <button type="button" class="wl-btn" id="wl-save">저장</button>
+        </div>
+        <p class="wl-quick"><span class="sr">빠른 입력</span>${[4, 5, 6, 8].map((h) => `<button type="button" data-quick="${h}">${h}시간</button>`).join('')}<button type="button" id="wl-absent">결근</button><button type="button" id="wl-clear">지우기</button></p>
+      </div>
+    </div>
+    <section class="receipt" aria-label="이번 달 예상 급여">
+      <div class="receipt-paper">
+        <div class="r-top"><span>근무 기록</span><span id="wl-r-month"></span></div>
+        <span class="stamp" aria-hidden="true">일한<br>만큼</span>
+        <p class="r-name">이번 달 예상 급여</p>
+        <div id="wl-r-body" aria-live="polite"></div>
+        <div class="field wl-got">
+          <label for="wl-got">실제 받은 세전 급여 (선택)</label>
+          <div class="input"><input id="wl-got" type="text" inputmode="numeric" data-type="money" autocomplete="off"><span class="unit">원</span></div>
+          <p class="hint">월급을 받은 뒤 넣으면 예상 금액과 비교합니다.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <article class="prose">
+    <h2>주별 근무시간과 주휴수당</h2>
+    <table><thead><tr><th>주 (월~일)</th><th>근무시간</th><th>주휴수당</th></tr></thead><tbody id="wl-weeks"></tbody></table>
+
+    <h2 id="backup">기록 백업과 기기 옮기기</h2>
+    <ul class="key">
+      <li>기록은 <strong>지금 쓰는 기기의 이 브라우저</strong>에만 저장됩니다. 서버로 보내지 않습니다.</li>
+      <li>브라우저 기록을 지우거나 기기를 바꾸면 사라지니, 가끔 백업해 두세요.</li>
+    </ul>
+    <p class="wl-actions">
+      <button type="button" class="wl-btn" id="wl-export">백업 파일 저장</button>
+      <button type="button" class="wl-btn is-line" id="wl-import">백업 파일 불러오기</button>
+      <button type="button" class="wl-btn is-line" id="wl-link">링크로 다른 기기에 옮기기</button>
+      <input type="file" id="wl-file" accept=".txt,text/plain" hidden>
+    </p>
+    <p class="wl-msg" id="wl-msg" role="status"></p>
+    <p><button type="button" class="btn-ghost" id="wl-wipe">이 기기의 기록 모두 지우기</button></p>
+
+    <h2>홈 화면에 추가해 앱처럼 쓰기</h2>
+    <ul>
+      <li><strong>아이폰(사파리)</strong>: 아래 공유 버튼 → "홈 화면에 추가"</li>
+      <li><strong>안드로이드(크롬)</strong>: 오른쪽 위 메뉴(⋮) → "홈 화면에 추가"</li>
+    </ul>
+    <p>아이폰 사파리는 오래 방문하지 않은 사이트의 기록을 지울 수 있습니다. 홈 화면에 추가해 두면 기록이 더 오래 유지됩니다.</p>
+
+    <h2>계산 방법</h2>
+    <ul>
+      <li>기본급 = 시급 × 그 달에 기록한 근무시간</li>
+      <li>주휴수당 = 한 주(월~일) 근무시간이 15시간 이상이고 결근이 없으면, 근무시간 ÷ 40 × 8시간분 (최대 8시간)</li>
+      <li>달이 바뀌는 주의 주휴수당은 그 주 일요일이 속한 달에 넣습니다.</li>
+      <li>연장·야간·휴일 가산수당과 세금·4대보험은 넣지 않았습니다. <a href="${url('/overtime-pay/')}">연장·야간·휴일수당 계산기</a>와 <a href="${url('/pay-check/')}">내 급여 점검</a>을 함께 써 보세요.</li>
+      <li>원래 주휴수당은 실제 일한 시간이 아니라 계약한 시간(소정근로시간) 기준입니다. 대타·추가 근무가 많았던 주는 실제와 다를 수 있습니다.</li>
+    </ul>
+
+    <h2>문제가 생겼다면</h2>
+    <p>기록이 사라졌거나, 백업이 불러와지지 않거나, 계산이 실제 급여와 다르게 나오면 <a href="${url('/contact/')}">문의 페이지</a>로 알려 주세요. 쓰는 기기·브라우저와 어떤 상황이었는지 적어 주시면 확인해서 고치겠습니다. 근무 형태가 특수해서(교대근무, 일급제 등) 맞지 않는 경우도 알려 주시면 반영을 검토하겠습니다.</p>
+
+    <h2>자주 묻는 질문</h2>
+    <dl class="faq">
+      <div><dt>회원가입이 필요한가요?</dt><dd>필요 없습니다. 기록은 내 기기에만 저장되고 서버로 보내지 않습니다.</dd></div>
+      <div><dt>휴대폰에서 기록한 것을 PC에서 볼 수 있나요?</dt><dd>자동으로는 안 됩니다. "링크로 다른 기기에 옮기기"로 만든 링크를 PC에서 열거나, 백업 파일을 저장해 PC에서 불러오면 됩니다.</dd></div>
+      <div><dt>결근은 왜 따로 표시하나요?</dt><dd>그 주에 결근이 있으면 주휴수당이 생기지 않기 때문입니다. 원래 쉬는 날은 비워 두고, 일하기로 한 날에 빠졌을 때만 결근으로 표시하세요.</dd></div>
+    </dl>
+  </article>
+</div>`;
+  return layout({ pathName: '/work-log/', title, desc, body,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: '근무 기록장', url: abs('/work-log/'), applicationCategory: 'FinanceApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' }, inLanguage: 'ko' }],
+    scripts: `<script src="${asset('calc.js')}"></script><script src="${asset('worklog.js')}"></script>` });
+}
+
 // ── 출력 ──
 write('index.html', homePage());
 for (const c of calculators) write(`${c.slug}/index.html`, calcPage(c));
 for (const p of staticPages) write(`${p.slug}/index.html`, infoPage(p));
+write('work-log/index.html', workLogPage());
 
 write('404.html', layout({
   pathName: '/404.html', title: '페이지를 찾을 수 없습니다', desc: '요청한 페이지를 찾을 수 없습니다.', noindex: true,
   body: `<div class="wrap page"><h1>페이지를 찾을 수 없습니다</h1><p class="lead">주소가 바뀌었거나 없는 페이지입니다. 아래에서 필요한 계산기를 골라 보세요.</p><ul class="link-list">${calculators.map((c) => `<li><a href="${url('/' + c.slug + '/')}"><strong>${esc(c.name)}</strong><span>${esc(c.intro)}</span></a></li>`).join('')}</ul></div>`
 }));
 
-const paths = ['/', ...calculators.map((c) => `/${c.slug}/`), ...staticPages.map((p) => `/${p.slug}/`)];
+const paths = ['/', ...calculators.map((c) => `/${c.slug}/`), ...staticPages.map((p) => `/${p.slug}/`), '/work-log/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${esc(abs(p))}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+write('manifest.webmanifest', JSON.stringify({ name: config.name + ' - ' + config.tagline, short_name: config.name, start_url: url('/work-log/'), scope: url('/'), display: 'standalone', background_color: '#eceae4', theme_color: '#3d5a73', lang: 'ko', icons: [{ src: url('/assets/icon-192.png'), sizes: '192x192', type: 'image/png' }, { src: url('/assets/icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
 write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3d5a73"/><path d="M9.5 12.5h13M9.5 19.5h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>\n');
 if (ADS.client) write('ads.txt', `google.com, ${ADS.client.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);

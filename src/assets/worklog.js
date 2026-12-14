@@ -1,0 +1,254 @@
+/* 근무 기록장: 달력에 근무시간을 기록하고 주휴수당·예상 급여를 계산. 기록은 이 브라우저에만 저장. */
+(function () {
+  'use strict';
+  var root = document.getElementById('wl');
+  if (!root) return;
+  var KEY = 'ilhan:worklog';
+  var RATES = window.CALC_RATES || {};
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  var $ = function (id) { return document.getElementById(id); };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function monday(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+  function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+  function hrs(n) { return (Math.round(n * 100) / 100) + '시간'; }
+  function minWage(y) { var r = RATES[y] || RATES[2027] || RATES[2026]; return r ? r.minWage : 0; }
+  function validDay(k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && !isNaN(parse(k).getTime()); }
+  function validVal(v) { return v === 'x' || (typeof v === 'number' && v > 0 && v <= 24); }
+
+  // ── 저장 ──
+  var today = new Date();
+  var state = { v: 1, wage: minWage(today.getFullYear()), days: {}, got: {} };
+  function clean(raw) {
+    var out = { v: 1, wage: 0, days: {}, got: {} };
+    if (!raw || typeof raw !== 'object') return null;
+    var w = Number(raw.wage);
+    out.wage = w > 0 && w < 10000000 ? Math.round(w) : minWage(today.getFullYear());
+    Object.keys(raw.days || {}).forEach(function (k) { if (validDay(k) && validVal(raw.days[k])) out.days[k] = raw.days[k]; });
+    Object.keys(raw.got || {}).forEach(function (k) { var g = Number(raw.got[k]); if (/^\d{4}-\d{2}$/.test(k) && g > 0) out.got[k] = Math.round(g); });
+    return out;
+  }
+  var storageOk = true;
+  function load() {
+    try { var s = clean(JSON.parse(localStorage.getItem(KEY))); if (s) state = s; } catch (e) { /* 저장된 값 없음 */ }
+  }
+  var askedPersist = false;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; } catch (e) { storageOk = false; }
+    $('wl-storage').hidden = storageOk;
+    // 브라우저가 기록을 임의로 지우지 않도록 요청 (거절될 수 있음)
+    if (!askedPersist && navigator.storage && navigator.storage.persist) { askedPersist = true; navigator.storage.persist().catch(function () {}); }
+  }
+
+  // ── 계산 ──
+  function weekInfo(mon) {
+    var h = 0, absent = false, any = false;
+    for (var i = 0; i < 7; i++) {
+      var v = state.days[iso(addDays(mon, i))];
+      if (v === 'x') { absent = true; any = true; } else if (v) { h += v; any = true; }
+    }
+    var hh = !absent && h >= 15 ? Math.min(h, 40) / 40 * 8 : 0;
+    return { hours: h, absent: absent, any: any, holidayHours: hh };
+  }
+  function monthInfo(y, m) {
+    var first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+    var hours = 0, workDays = 0;
+    for (var d = 1; d <= last.getDate(); d++) {
+      var v = state.days[iso(new Date(y, m, d))];
+      if (typeof v === 'number') { hours += v; workDays++; }
+    }
+    // 주휴수당은 그 주가 끝나는 일요일이 속한 달에 넣는다
+    var weeks = [], holidayHours = 0;
+    for (var mon = monday(first); mon <= last; mon = addDays(mon, 7)) {
+      var sun = addDays(mon, 6), w = weekInfo(mon);
+      var mine = sun.getMonth() === m && sun.getFullYear() === y;
+      if (mine) holidayHours += w.holidayHours;
+      weeks.push({ mon: mon, sun: sun, info: w, mine: mine });
+    }
+    return { hours: hours, workDays: workDays, weeks: weeks, holidayHours: holidayHours };
+  }
+
+  // ── 화면 ──
+  var view = new Date(today.getFullYear(), today.getMonth(), 1);
+  var selected = iso(today);
+
+  function row(l, v, k) { return '<div class="r-row' + (k ? ' is-' + k : '') + '"><dt>' + l + '</dt><dd>' + v + '</dd></div>'; }
+
+  function renderCalendar() {
+    var y = view.getFullYear(), m = view.getMonth();
+    $('wl-month').textContent = y + '년 ' + (m + 1) + '월';
+    var html = ['월', '화', '수', '목', '금', '토', '일'].map(function (d) { return '<div class="wl-dow">' + d + '</div>'; }).join('');
+    var first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+    for (var d = monday(first); d <= last || d.getDay() !== 1; d = addDays(d, 1)) {
+      var k = iso(d), v = state.days[k], out = d.getMonth() !== m;
+      var cls = 'wl-day' + (out ? ' is-out' : '') + (k === selected ? ' is-sel' : '') + (k === iso(today) ? ' is-today' : '') + (v === 'x' ? ' is-absent' : v ? ' is-work' : '');
+      var badge = v === 'x' ? '결근' : v ? (Math.round(v * 100) / 100) + 'h' : '';
+      var label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일' + (v === 'x' ? ', 결근' : v ? ', ' + hrs(v) + ' 근무' : ', 기록 없음');
+      html += '<button type="button" class="' + cls + '" data-day="' + k + '" aria-label="' + label + '"' + (k === selected ? ' aria-pressed="true"' : '') + '><span class="wl-num">' + d.getDate() + '</span><span class="wl-badge">' + badge + '</span></button>';
+    }
+    $('wl-grid').innerHTML = html;
+  }
+
+  function renderEditor() {
+    var d = parse(selected), v = state.days[selected];
+    $('wl-sel').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')';
+    $('wl-hours').value = typeof v === 'number' ? v : '';
+    $('wl-state').textContent = v === 'x' ? '결근으로 표시됨' : v ? hrs(v) + ' 근무로 저장됨' : '기록 없음';
+  }
+
+  function renderSummary() {
+    var y = view.getFullYear(), m = view.getMonth(), mi = monthInfo(y, m);
+    var wage = state.wage, min = minWage(y), ym = y + '-' + pad(m + 1);
+    var base = wage * mi.hours, hol = wage * mi.holidayHours, total = base + hol;
+    var got = state.got[ym] || 0;
+    $('wl-r-month').textContent = y + '년 ' + (m + 1) + '월';
+    var rows = row('근무일수', mi.workDays + '일') + row('근무시간', hrs(mi.hours)) + row('시급', won(wage)) +
+      row('기본급 (근무시간분)', won(base), 'sep') + row('주휴수당 (' + hrs(mi.holidayHours) + ')', won(hol));
+    var label = '예상 세전 급여', value = won(total), note = '';
+    if (got > 0) {
+      var diff = total - got;
+      rows += row('예상 세전 급여', won(total), 'sep') + row('실제 받은 세전 급여', won(got), 'minus');
+      if (diff > Math.max(total * 0.01, 1000)) { label = '덜 받은 것으로 보이는 금액'; value = won(diff); note = '기록한 시간 기준으로 예상보다 적게 받았습니다. 급여명세서와 비교해 보세요. '; }
+      else if (diff < -Math.max(total * 0.01, 1000)) { label = '예상보다 더 받은 금액'; value = won(-diff); note = '연장·야간수당이나 다른 수당이 포함됐을 수 있습니다. '; }
+      else { label = '예상과 차이'; value = '거의 없음'; }
+    }
+    if (wage > 0 && wage < min) note += '시급이 ' + y + '년 최저시급(' + won(min) + ')보다 낮습니다. ';
+    note += '연장·야간·휴일 가산과 세금·4대보험은 반영하지 않은 세전 추정치입니다.';
+    $('wl-r-body').innerHTML = mi.workDays === 0 && mi.holidayHours === 0
+      ? '<p class="r-empty">달력에서 날짜를 눌러 근무시간을 기록해 보세요.</p>'
+      : '<dl class="r-rows">' + rows + '</dl><div class="r-total"><span class="r-total-label">' + label + '</span><strong class="r-total-value">' + value + '</strong></div><p class="r-note">' + note + '</p>';
+
+    $('wl-weeks').innerHTML = mi.weeks.map(function (w) {
+      var i = w.info, range = (w.mon.getMonth() + 1) + '/' + w.mon.getDate() + ' ~ ' + (w.sun.getMonth() + 1) + '/' + w.sun.getDate();
+      var st = !i.any ? '기록 없음' : i.absent ? '결근이 있어 없음' : i.hours < 15 ? '15시간 미만이라 없음' : won(state.wage * i.holidayHours) + (w.mine ? '' : ' (다음 달에 포함)');
+      return '<tr><th scope="row">' + range + '</th><td>' + hrs(i.hours) + '</td><td>' + st + '</td></tr>';
+    }).join('');
+    var g = $('wl-got');
+    if (document.activeElement !== g) g.value = got ? got.toLocaleString('ko-KR') : '';
+  }
+
+  function render() { renderCalendar(); renderEditor(); renderSummary(); }
+  function setDay(v) {
+    if (v === null) delete state.days[selected]; else state.days[selected] = v;
+    save(); render();
+  }
+  function msg(text) { var el = $('wl-msg'); el.textContent = text; clearTimeout(msg.t); msg.t = setTimeout(function () { el.textContent = ''; }, 6000); }
+
+  // ── 백업: 한 줄 텍스트로 묶기 (파일·링크 공용) ──
+  function packSafe() {
+    // 근무시간의 소수점(.)이 구분자와 겹치지 않게 p 로 바꾼다
+    var days = Object.keys(state.days).sort().map(function (k) { return k.replace(/-/g, '') + '-' + String(state.days[k]).replace('.', 'p'); }).join('_');
+    var got = Object.keys(state.got).sort().map(function (k) { return k.replace('-', '') + '-' + state.got[k]; }).join('_');
+    return ['1', state.wage, days, got].join('.');
+  }
+  function unpack(text) {
+    var p = String(text).trim().split('.');
+    if (p[0] !== '1' || p.length < 3) return null;
+    var raw = { wage: Number(p[1]), days: {}, got: {} };
+    (p[2] ? p[2].split('_') : []).forEach(function (e) {
+      var m = /^(\d{4})(\d{2})(\d{2})-(x|[\dp]+)$/.exec(e); if (!m) return;
+      raw.days[m[1] + '-' + m[2] + '-' + m[3]] = m[4] === 'x' ? 'x' : Number(m[4].replace('p', '.'));
+    });
+    (p[3] ? p[3].split('_') : []).forEach(function (e) {
+      var m = /^(\d{4})(\d{2})-(\d+)$/.exec(e); if (m) raw.got[m[1] + '-' + m[2]] = Number(m[3]);
+    });
+    return clean(raw);
+  }
+  function count(s) { return Object.keys(s.days).length; }
+  function importState(s, source) {
+    if (!s) { msg('불러올 수 없는 ' + source + '입니다. 일한만큼에서 만든 백업인지 확인해 주세요.'); return; }
+    var n = count(s), mine = count(state);
+    if (n === 0) { msg(source + '에 기록이 없습니다.'); return; }
+    if (mine > 0 && !window.confirm('이 기기에 기록 ' + mine + '일치가 있습니다.\n' + source + '의 기록 ' + n + '일치로 합칠까요?\n같은 날짜는 ' + source + ' 내용으로 바뀝니다.')) return;
+    Object.keys(s.days).forEach(function (k) { state.days[k] = s.days[k]; });
+    Object.keys(s.got).forEach(function (k) { state.got[k] = s.got[k]; });
+    state.wage = s.wage; $('wl-wage').value = state.wage.toLocaleString('ko-KR');
+    save(); render(); msg('기록 ' + n + '일치를 불러왔습니다.');
+  }
+
+  // ── 이벤트 ──
+  $('wl-grid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-day]'); if (!b) return;
+    selected = b.dataset.day;
+    var d = parse(selected);
+    if (d.getMonth() !== view.getMonth()) view = new Date(d.getFullYear(), d.getMonth(), 1);
+    render(); $('wl-hours').focus({ preventScroll: true });
+  });
+  $('wl-prev').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); selected = iso(view); render(); });
+  $('wl-next').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); selected = iso(view); render(); });
+  $('wl-today').addEventListener('click', function () { view = new Date(today.getFullYear(), today.getMonth(), 1); selected = iso(today); render(); });
+  function saveHours() {
+    var h = Number($('wl-hours').value);
+    if (!(h > 0 && h <= 24)) { msg('근무시간을 0보다 크고 24 이하로 입력해 주세요.'); return; }
+    setDay(Math.round(h * 100) / 100);
+  }
+  $('wl-save').addEventListener('click', saveHours);
+  $('wl-hours').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveHours(); } });
+  $('wl-absent').addEventListener('click', function () { setDay('x'); });
+  $('wl-clear').addEventListener('click', function () { setDay(null); });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-quick]'), function (b) {
+    b.addEventListener('click', function () { setDay(Number(b.dataset.quick)); });
+  });
+  function moneyInput(el, apply) {
+    el.addEventListener('input', function () {
+      var n = Number(el.value.replace(/[^0-9]/g, '')) || 0;
+      el.value = n ? n.toLocaleString('ko-KR') : '';
+      apply(n); save(); renderSummary();
+    });
+  }
+  moneyInput($('wl-wage'), function (n) { state.wage = n; });
+  moneyInput($('wl-got'), function (n) {
+    var ym = view.getFullYear() + '-' + pad(view.getMonth() + 1);
+    if (n > 0) state.got[ym] = n; else delete state.got[ym];
+  });
+
+  $('wl-export').addEventListener('click', function () {
+    if (!count(state)) { msg('아직 저장할 기록이 없습니다.'); return; }
+    var blob = new Blob([packSafe()], { type: 'text/plain' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'ilhanmankeum-worklog-' + iso(today) + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    msg('백업 파일을 저장했습니다. 다른 기기에서는 "백업 파일 불러오기"로 여세요.');
+  });
+  $('wl-import').addEventListener('click', function () { $('wl-file').click(); });
+  $('wl-file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { importState(unpack(r.result), '백업 파일'); };
+    r.onerror = function () { msg('파일을 읽지 못했습니다. 다시 시도해 주세요.'); };
+    r.readAsText(f); this.value = '';
+  });
+  $('wl-link').addEventListener('click', function () {
+    if (!count(state)) { msg('아직 옮길 기록이 없습니다.'); return; }
+    var link = location.origin + location.pathname + '#d=' + packSafe();
+    var done = function () { msg('링크를 복사했습니다. 카카오톡 "나에게 보내기" 등으로 보내 다른 기기에서 여세요.'); };
+    if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+      navigator.share({ title: '일한만큼 근무 기록', url: link }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(done, function () { window.prompt('아래 링크를 복사해 주세요.', link); });
+    } else { window.prompt('아래 링크를 복사해 주세요.', link); }
+  });
+  $('wl-wipe').addEventListener('click', function () {
+    if (!count(state)) { msg('지울 기록이 없습니다.'); return; }
+    if (!window.confirm('이 기기에 저장된 근무 기록 ' + count(state) + '일치를 모두 지울까요?\n되돌릴 수 없습니다. 필요하면 먼저 백업 파일을 저장하세요.')) return;
+    state.days = {}; state.got = {}; save(); render(); msg('기록을 모두 지웠습니다.');
+  });
+
+  // ── 시작 ──
+  load();
+  $('wl-wage').value = state.wage ? state.wage.toLocaleString('ko-KR') : '';
+  try { localStorage.setItem(KEY + ':t', '1'); localStorage.removeItem(KEY + ':t'); } catch (e) { storageOk = false; }
+  $('wl-storage').hidden = storageOk;
+  render();
+  // 링크로 옮겨 온 기록
+  var m = /^#d=(.+)$/.exec(location.hash);
+  if (m) {
+    var incoming = unpack(decodeURIComponent(m[1]));
+    history.replaceState(null, '', location.pathname);
+    importState(incoming, '링크');
+  }
+})();
