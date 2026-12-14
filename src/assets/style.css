@@ -304,3 +304,10 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .wl-got { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #b5b1a7; }
 .wl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .wl-msg { min-height: 1.6em; margin: 8px 0 0; color: var(--blue-deep); font-weight: 600; }
+.cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 700px; margin: 0 0 14px; }
+.cta-row .check-cta { margin: 0; max-width: none; padding: 14px 16px; }
+.cta-row .check-cta small { font-size: 13.5px; }
+.check-cta.is-line { background: var(--paper); color: var(--blue-deep); border: 1.5px solid var(--blue-deep); }
+.check-cta.is-line:hover { background: var(--blue-wash); }
+@media (max-width: 640px) { .cta-row { grid-template-columns: 1fr; } }
+@media (max-width: 400px) { .top-in { gap: 6px; } .top-nav a { padding: 10px 6px; font-size: 14px; } }

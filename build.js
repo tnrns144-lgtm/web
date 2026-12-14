@@ -99,7 +99,7 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     config.ga4 ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(config.ga4)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(config.ga4)}');</script>` : ''
   ].filter(Boolean).join('\n');
 
-  const nav = `<a href="${url('/#pay')}">급여<span class="nav-wide">·세금</span></a><a href="${url('/#leave')}">퇴직<span class="nav-wide">·휴가</span></a><a href="${url('/#guide')}">읽을거리</a><a class="nav-wide" href="${url('/#finance')}">생활 계산</a>`;
+  const nav = `<a href="${url('/#pay')}">급여<span class="nav-wide">·세금</span></a><a href="${url('/#leave')}">퇴직<span class="nav-wide">·휴가</span></a><a href="${url('/#guide')}">읽을거리</a><a href="${url('/work-log/')}"><span class="nav-wide">근무 </span>기록장</a><a class="nav-wide" href="${url('/#finance')}">생활 계산</a>`;
   const footCols = categories.map((c) => `<div><p class="foot-h">${esc(c.name)}</p><ul>${calculators.filter((k) => k.cat === c.id).map((k) => `<li><a href="${url('/' + k.slug + '/')}">${esc(k.name)}</a></li>`).join('')}</ul></div>`).join('');
 
   return `<!doctype html>
@@ -259,7 +259,7 @@ function homePage() {
     <div class="hero-text">
       <h1>일한 만큼 받고 있는지<br>숫자로 확인하세요.</h1>
       <p class="lead">월급 실수령액, 주휴수당, 퇴직금, 실업급여를 2026·2027년 기준으로 계산합니다. 무엇을 더하고 뺐는지 영수증처럼 한 줄씩 보여드립니다.</p>
-      <a class="check-cta" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>시급·근무시간·받은 돈만 넣으면 덜 받은 돈이 있는지 확인</small></span><i aria-hidden="true">→</i></a>
+      <div class="cta-row"><a class="check-cta" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>시급·근무시간·받은 돈만 넣으면 덜 받은 돈이 있는지 확인</small></span><i aria-hidden="true">→</i></a><a class="check-cta is-line" href="${url('/work-log/')}"><span><b>근무 기록장</b><small>일한 날을 찍으면 주휴수당·월급 자동 계산</small></span><i aria-hidden="true">→</i></a></div>
       <form class="search" role="search" onsubmit="return false">
         <label class="sr" for="q">계산기 검색</label>
         <input id="q" type="search" placeholder="계산기 검색 (주휴수당, 퇴직금, 연차)" autocomplete="off">
@@ -284,10 +284,10 @@ function homePage() {
   <div class="wrap page">
     <p class="no-result" id="no-result" hidden>찾는 계산기가 없습니다. 다른 낱말로 검색하거나 아래 목록에서 골라 보세요.</p>
     <section class="cat" id="situation"><div class="cat-head"><h2>상황별로 한 번에</h2><p>여러 계산기를 돌아다니지 않아도 됩니다</p></div><ul class="sit-list">${[
+      ['work-log', '알바 근무를 기록할 때', '달력에 찍으면 주휴수당·월급 자동 계산'],
       ['quit-all', '퇴사할 때', '퇴직금·연차수당·실업급여를 한 번에'],
       ['baby-all', '아이가 생겼을 때', '출산휴가·육아휴직 급여 총액'],
       ['pay-check', '급여가 맞는지 궁금할 때', '덜 받은 돈이 있는지 점검'],
-      ['work-log', '알바 근무를 기록할 때', '달력에 찍으면 주휴수당·월급 자동 계산'],
       ['pay-table', '알바를 구할 때', '근무시간별 월급 한눈에'],
       ['salary-compare', '연봉 협상·이직할 때', '오르면 실수령액이 얼마나 느는지']
     ].map(([s, t, d]) => `<li data-k="${esc(t + ' ' + d)}"><a href="${url('/' + s + '/')}"><strong>${esc(t)}</strong><span>${esc(d)}</span></a></li>`).join('')}</ul></section>
