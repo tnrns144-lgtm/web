@@ -99,7 +99,7 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     config.ga4 ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(config.ga4)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(config.ga4)}');</script>` : ''
   ].filter(Boolean).join('\n');
 
-  const nav = `<a href="${url('/#pay')}">급여<span class="nav-wide">·세금</span></a><a href="${url('/#leave')}">퇴직<span class="nav-wide">·휴가</span></a><a href="${url('/#guide')}">읽을거리</a><a href="${url('/work-log/')}"><span class="nav-wide">근무 </span>기록장</a><a class="nav-wide" href="${url('/#finance')}">생활 계산</a>`;
+  const nav = `<a href="${url('/#pay')}">급여<span class="nav-wide">·세금</span></a><a href="${url('/#leave')}">퇴직<span class="nav-wide">·휴가</span></a><a href="${url('/#guide')}">읽을거리</a><a href="${url('/work-log/')}"><span class="nav-wide">알바 </span>달력</a><a class="nav-wide" href="${url('/#finance')}">생활 계산</a>`;
   const footCols = categories.map((c) => `<div><p class="foot-h">${esc(c.name)}</p><ul>${calculators.filter((k) => k.cat === c.id).map((k) => `<li><a href="${url('/' + k.slug + '/')}">${esc(k.name)}</a></li>`).join('')}</ul></div>`).join('');
 
   return `<!doctype html>
@@ -121,7 +121,7 @@ ${body}
 <footer class="foot">
   <div class="wrap">
     <nav class="foot-cols" aria-label="전체 계산기">${footCols}</nav>
-    <div class="foot-guides"><p class="foot-h">읽을거리</p><ul><li><a href="${url('/work-log/')}">근무 기록장</a></li>${guides.map((g) => `<li><a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a></li>`).join('')}</ul></div>
+    <div class="foot-guides"><p class="foot-h">읽을거리</p><ul><li><a href="${url('/work-log/')}">알바 달력</a></li>${guides.map((g) => `<li><a href="${url('/' + g.slug + '/')}">${esc(g.short)}</a></li>`).join('')}</ul></div>
     <p class="foot-note">계산 결과는 참고용 추정치이며 법적 효력이 없습니다. 세금, 급여, 계약처럼 중요한 결정은 관련 기관이나 전문가에게 확인하세요.</p>
     <div class="foot-bottom">
       <span>© ${new Date().getFullYear()} ${esc(config.name)}</span>
@@ -176,7 +176,7 @@ function field(f) {
 }
 
 // ── 계산기 페이지 ──
-const WL_PROMO = `<p class="wl-promo"><span><strong>매달 다시 계산하지 마세요.</strong> 근무 기록장에 일한 날을 찍어 두면 주휴수당과 월급이 자동으로 계산됩니다. 가입·설치 없이 씁니다.</span><a href="${url('/work-log/')}">근무 기록장 열기 →</a></p>`;
+const WL_PROMO = `<p class="wl-promo"><span><strong>매달 다시 계산하지 마세요.</strong> 알바 달력에 일한 날을 찍어 두면 주휴수당과 월급이 자동으로 계산됩니다. 가입·설치 없이 씁니다.</span><a href="${url('/work-log/')}">알바 달력 열기 →</a></p>`;
 
 function calcPage(c) {
   const cat = catOf(c.cat);
@@ -277,16 +277,16 @@ function homePage() {
     <div class="hero-text">
       <h1>일한 만큼 받고 있는지<br>숫자로 확인하세요.</h1>
       <p class="lead">일한 날을 기록하면 주휴수당과 월급이 자동으로 계산됩니다. 가입·설치 없이 바로 쓰고, 실수령액·퇴직금·실업급여 계산기도 함께 있습니다.</p>
-      <div class="cta-row"><a class="check-cta" href="${url('/work-log/')}"><span><b>근무 기록장 쓰기</b><small>일한 날을 찍으면 주휴수당·월급 자동 계산</small></span><i aria-hidden="true">→</i></a><a class="check-cta is-line" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>덜 받은 돈이 있는지 바로 확인</small></span><i aria-hidden="true">→</i></a></div>
+      <div class="cta-row"><a class="check-cta" href="${url('/work-log/')}"><span><b>알바 달력 쓰기</b><small>일한 날을 찍으면 주휴수당·월급 자동 계산</small></span><i aria-hidden="true">→</i></a><a class="check-cta is-line" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>덜 받은 돈이 있는지 바로 확인</small></span><i aria-hidden="true">→</i></a></div>
       <form class="search" role="search" onsubmit="return false">
         <label class="sr" for="q">계산기 검색</label>
         <input id="q" type="search" placeholder="계산기 검색 (주휴수당, 퇴직금, 연차)" autocomplete="off">
       </form>
       <p class="chips"><span class="sr">많이 찾는 계산기</span>${popular.map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short)}</a>`).join('')}</p>
     </div>
-    <a class="hero-receipt" href="${url('/work-log/')}" aria-label="근무 기록장 예시: ${demo.label}, 예상 급여 ${demo.total}. 내 근무 기록하기">
+    <a class="hero-receipt" href="${url('/work-log/')}" aria-label="알바 달력 예시: ${demo.label}, 예상 급여 ${demo.total}. 내 근무 기록하기">
       <div class="receipt-paper">
-        <div class="r-top"><span>근무 기록장 예시</span><span>${demo.label}</span></div>
+        <div class="r-top"><span>알바 달력 예시</span><span>${demo.label}</span></div>
         <span class="stamp" aria-hidden="true">일한<br>만큼</span>
         <p class="r-name">${demo.month}</p>
         <div class="mini-cal" aria-hidden="true">${demo.cells}</div>
@@ -339,14 +339,14 @@ function infoPage(p) {
   return layout({ pathName: `/${p.slug}/`, title: p.title, desc: p.desc, body });
 }
 
-// ── 근무 기록장 ──
+// ── 알바 달력 ──
 function workLogPage() {
-  const title = '근무 기록장 - 알바 근무시간 기록하고 주휴수당·월급 자동 계산';
+  const title = '알바 달력 - 근무시간 기록하고 주휴수당·월급 자동 계산';
   const desc = '달력에 일한 날과 시간을 기록하면 이번 주 주휴수당과 이번 달 예상 급여를 자동으로 계산합니다. 가입·설치 없이 쓰고, 기록은 내 기기에만 저장됩니다.';
   const body = `
 <div class="wrap page">
-  <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>근무 기록장</span></nav>
-  <h1>근무 기록장</h1>
+  <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>알바 달력</span></nav>
+  <h1>알바 달력</h1>
   <p class="lead">일한 날과 시간을 기록하면 주휴수당과 이번 달 예상 급여를 자동으로 계산합니다.</p>
   <p class="wl-warn" id="wl-storage" hidden>이 브라우저는 저장이 막혀 있어 창을 닫으면 기록이 사라집니다. 시크릿 모드라면 일반 창에서 열어 주세요.</p>
 
@@ -456,7 +456,7 @@ function workLogPage() {
   </article>
 </div>`;
   return layout({ pathName: '/work-log/', title, desc, body,
-    jsonld: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: '근무 기록장', url: abs('/work-log/'), applicationCategory: 'FinanceApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' }, inLanguage: 'ko' }],
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: '알바 달력', url: abs('/work-log/'), applicationCategory: 'FinanceApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' }, inLanguage: 'ko' }],
     scripts: `<script src="${asset('calc.js')}"></script><script src="${asset('worklog.js')}"></script>` });
 }
 
