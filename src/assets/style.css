@@ -343,3 +343,10 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .wl-badge { white-space: nowrap; }
 @media (max-width: 420px) { .wl-badge { font-size: 11.5px; letter-spacing: -0.02em; } }
 .wl-night { margin: 8px 0 0 28px; max-width: 220px; }
+.read-list li.is-off { display: none; }
+.read-list li.is-first { border-top: 0; }
+.pager { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+.pager button { min-width: 40px; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.pager button:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-wash); }
+.pager button.is-on { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; }
+.pager button:disabled { color: #b9b5ab; cursor: default; }
