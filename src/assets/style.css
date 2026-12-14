@@ -332,3 +332,13 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .wl-promo span { flex: 1 1 300px; color: var(--muted); }
 .wl-promo strong { color: var(--ink); }
 .wl-promo a { flex: none; font-weight: 700; color: var(--blue-deep); text-underline-offset: 3px; }
+.wl-dow.is-sun, .wl-day.is-red .wl-num { color: #c8372d; }
+.wl-dow.is-sat, .wl-day.is-sat .wl-num { color: #2f63b5; }
+.wl-day.is-out.is-red .wl-num, .wl-day.is-out.is-sat .wl-num { opacity: .45; }
+.wl-day { min-height: 62px; }
+.wl-hname { max-width: 100%; padding: 0 2px; font-size: 10.5px; line-height: 1.2; color: #c8372d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-day.is-holwork { box-shadow: inset 0 -3px 0 #c8372d; }
+.wl-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600; font-size: 15px; cursor: pointer; }
+.wl-check input { width: 20px; height: 20px; accent-color: var(--blue-deep); }
+.wl-badge { white-space: nowrap; }
+@media (max-width: 420px) { .wl-badge { font-size: 11.5px; letter-spacing: -0.02em; } }

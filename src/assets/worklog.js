@@ -12,23 +12,30 @@
   function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
-  function monday(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+  function weekStart(d) { return addDays(d, -d.getDay()); } // 한 주는 달력 한 줄(일~토)
   function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
   function hrs(n) { return (Math.round(n * 100) / 100) + '시간'; }
   function minWage(y) { var r = RATES[y] || RATES[2027] || RATES[2026]; return r ? r.minWage : 0; }
   function validDay(k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && !isNaN(parse(k).getTime()); }
   function validVal(v) { return v === 'x' || (typeof v === 'number' && v > 0 && v <= 24); }
 
+  // 공휴일 (관공서 공휴일·대체공휴일, 2026~2027년)
+  var HOL = {};
+  (function (list) { list.split(',').forEach(function (e) { var p = e.split(':'); HOL[p[0].slice(0, 4) + '-' + p[0].slice(4, 6) + '-' + p[0].slice(6)] = p[1]; }); })(
+    '20260101:신정,20260216:설날 연휴,20260217:설날,20260218:설날 연휴,20260301:삼일절,20260302:대체공휴일,20260501:노동절,20260505:어린이날,20260524:부처님오신날,20260525:대체공휴일,20260603:지방선거일,20260606:현충일,20260717:제헌절,20260815:광복절,20260817:대체공휴일,20260924:추석 연휴,20260925:추석,20260926:추석 연휴,20261003:개천절,20261005:대체공휴일,20261009:한글날,20261225:성탄절,' +
+    '20270101:신정,20270206:설날 연휴,20270207:설날,20270208:설날 연휴,20270209:대체공휴일,20270301:삼일절,20270501:노동절,20270503:대체공휴일,20270505:어린이날,20270513:부처님오신날,20270606:현충일,20270717:제헌절,20270719:대체공휴일,20270815:광복절,20270816:대체공휴일,20270914:추석 연휴,20270915:추석,20270916:추석 연휴,20271003:개천절,20271004:대체공휴일,20271009:한글날,20271011:대체공휴일,20271225:성탄절,20271227:대체공휴일');
+
   // ── 저장 ──
   var today = new Date();
-  var state = { v: 1, wage: minWage(today.getFullYear()), days: {}, got: {} };
+  var state = { v: 1, wage: minWage(today.getFullYear()), days: {}, got: {}, hol: {} };
   function clean(raw) {
-    var out = { v: 1, wage: 0, days: {}, got: {} };
+    var out = { v: 1, wage: 0, days: {}, got: {}, hol: {} };
     if (!raw || typeof raw !== 'object') return null;
     var w = Number(raw.wage);
     out.wage = w > 0 && w < 10000000 ? Math.round(w) : minWage(today.getFullYear());
     Object.keys(raw.days || {}).forEach(function (k) { if (validDay(k) && validVal(raw.days[k])) out.days[k] = raw.days[k]; });
     Object.keys(raw.got || {}).forEach(function (k) { var g = Number(raw.got[k]); if (/^\d{4}-\d{2}$/.test(k) && g > 0) out.got[k] = Math.round(g); });
+    Object.keys(raw.hol || {}).forEach(function (k) { if (typeof out.days[k] === 'number') out.hol[k] = 1; });
     return out;
   }
   var storageOk = true;
@@ -55,20 +62,20 @@
   }
   function monthInfo(y, m) {
     var first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
-    var hours = 0, workDays = 0;
+    var hours = 0, workDays = 0, hw = 0, hwOver = 0;
     for (var d = 1; d <= last.getDate(); d++) {
       var v = state.days[iso(new Date(y, m, d))];
-      if (typeof v === 'number') { hours += v; workDays++; }
+      if (typeof v === 'number') { hours += v; workDays++; if (state.hol[iso(new Date(y, m, d))]) { hw += Math.min(v, 8); hwOver += Math.max(v - 8, 0); } }
     }
-    // 주휴수당은 그 주가 끝나는 일요일이 속한 달에 넣는다
+    // 주휴수당은 그 주가 끝나는 토요일이 속한 달에 넣는다
     var weeks = [], holidayHours = 0;
-    for (var mon = monday(first); mon <= last; mon = addDays(mon, 7)) {
+    for (var mon = weekStart(first); mon <= last; mon = addDays(mon, 7)) {
       var sun = addDays(mon, 6), w = weekInfo(mon);
       var mine = sun.getMonth() === m && sun.getFullYear() === y;
       if (mine) holidayHours += w.holidayHours;
       weeks.push({ mon: mon, sun: sun, info: w, mine: mine });
     }
-    return { hours: hours, workDays: workDays, weeks: weeks, holidayHours: holidayHours };
+    return { hours: hours, workDays: workDays, weeks: weeks, holidayHours: holidayHours, hw: hw, hwOver: hwOver };
   }
 
   // ── 화면 ──
@@ -80,33 +87,37 @@
   function renderCalendar() {
     var y = view.getFullYear(), m = view.getMonth();
     $('wl-month').textContent = y + '년 ' + (m + 1) + '월';
-    var html = ['월', '화', '수', '목', '금', '토', '일'].map(function (d) { return '<div class="wl-dow">' + d + '</div>'; }).join('');
+    var html = DOW.map(function (d, i) { return '<div class="wl-dow' + (i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : '') + '">' + d + '</div>'; }).join('');
     var first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
-    for (var d = monday(first); d <= last || d.getDay() !== 1; d = addDays(d, 1)) {
-      var k = iso(d), v = state.days[k], out = d.getMonth() !== m;
-      var cls = 'wl-day' + (out ? ' is-out' : '') + (k === selected ? ' is-sel' : '') + (k === iso(today) ? ' is-today' : '') + (v === 'x' ? ' is-absent' : v ? ' is-work' : '');
-      var badge = v === 'x' ? '결근' : v ? (Math.round(v * 100) / 100) + 'h' : '';
-      var label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일' + (v === 'x' ? ', 결근' : v ? ', ' + hrs(v) + ' 근무' : ', 기록 없음');
-      html += '<button type="button" class="' + cls + '" data-day="' + k + '" aria-label="' + label + '"' + (k === selected ? ' aria-pressed="true"' : '') + '><span class="wl-num">' + d.getDate() + '</span><span class="wl-badge">' + badge + '</span></button>';
+    for (var d = weekStart(first); d <= last || d.getDay() !== 0; d = addDays(d, 1)) {
+      var k = iso(d), v = state.days[k], out = d.getMonth() !== m, hn = HOL[k], hwk = typeof v === 'number' && state.hol[k];
+      var cls = 'wl-day' + (out ? ' is-out' : '') + (k === selected ? ' is-sel' : '') + (k === iso(today) ? ' is-today' : '') + (v === 'x' ? ' is-absent' : v ? ' is-work' : '') + (hn || d.getDay() === 0 ? ' is-red' : d.getDay() === 6 ? ' is-sat' : '') + (hwk ? ' is-holwork' : '');
+      var badge = v === 'x' ? '결근' : v ? (Math.round(v * 100) / 100) + 'h' + (hwk ? ' 휴' : '') : '';
+      var label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일' + (hn ? ', ' + hn : '') + (v === 'x' ? ', 결근' : v ? ', ' + hrs(v) + ' 근무' + (hwk ? ', 휴일근로' : '') : ', 기록 없음');
+      html += '<button type="button" class="' + cls + '" data-day="' + k + '" aria-label="' + label + '"' + (k === selected ? ' aria-pressed="true"' : '') + '><span class="wl-num">' + d.getDate() + '</span>' + (hn ? '<span class="wl-hname">' + hn + '</span>' : '') + '<span class="wl-badge">' + badge + '</span></button>';
     }
     $('wl-grid').innerHTML = html;
   }
 
   function renderEditor() {
     var d = parse(selected), v = state.days[selected];
-    $('wl-sel').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')';
+    $('wl-sel').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')' + (HOL[selected] ? ' ' + HOL[selected] : '');
     $('wl-hours').value = typeof v === 'number' ? v : '';
     $('wl-state').textContent = v === 'x' ? '결근으로 표시됨' : v ? hrs(v) + ' 근무로 저장됨' : '기록 없음';
+    var hn = HOL[selected];
+    $('wl-holwork').checked = !!state.hol[selected];
+    $('wl-holhint').textContent = hn ? hn + '입니다. 5인 이상 사업장에서 이날 일했다면 체크하세요.' : d.getDay() === 0 ? '일요일이 회사의 주휴일인데 일했다면 체크하세요.' : '';
   }
 
   function renderSummary() {
     var y = view.getFullYear(), m = view.getMonth(), mi = monthInfo(y, m);
     var wage = state.wage, min = minWage(y), ym = y + '-' + pad(m + 1);
-    var base = wage * mi.hours, hol = wage * mi.holidayHours, total = base + hol;
+    var base = wage * mi.hours, hol = wage * mi.holidayHours, hwPay = wage * (mi.hw * 0.5 + mi.hwOver), total = base + hol + hwPay;
     var got = state.got[ym] || 0;
     $('wl-r-month').textContent = y + '년 ' + (m + 1) + '월';
     var rows = row('근무일수', mi.workDays + '일') + row('근무시간', hrs(mi.hours)) + row('시급', won(wage)) +
-      row('기본급 (근무시간분)', won(base), 'sep') + row('주휴수당 (' + hrs(mi.holidayHours) + ')', won(hol));
+      row('기본급 (근무시간분)', won(base), 'sep') + row('주휴수당 (' + hrs(mi.holidayHours) + ')', won(hol)) +
+      (hwPay > 0 ? row('휴일근로 가산 (' + hrs(mi.hw + mi.hwOver) + ')', won(hwPay)) : '');
     var label = '예상 세전 급여', value = won(total), note = '';
     if (got > 0) {
       var diff = total - got;
@@ -116,7 +127,7 @@
       else { label = '예상과 차이'; value = '거의 없음'; }
     }
     if (wage > 0 && wage < min) note += '시급이 ' + y + '년 최저시급(' + won(min) + ')보다 낮습니다. ';
-    note += '연장·야간·휴일 가산과 세금·4대보험은 반영하지 않은 세전 추정치입니다.';
+    note += '연장·야간 가산과 세금·4대보험은 반영하지 않은 세전 추정치입니다.';
     $('wl-r-body').innerHTML = mi.workDays === 0 && mi.holidayHours === 0
       ? '<p class="r-empty">달력에서 날짜를 눌러 근무시간을 기록해 보세요.</p>'
       : '<dl class="r-rows">' + rows + '</dl><div class="r-total"><span class="r-total-label">' + label + '</span><strong class="r-total-value">' + value + '</strong></div><p class="r-note">' + note + '</p>';
@@ -135,7 +146,7 @@
       'salary': 'basis=monthly&amount=' + Math.round(total) + '&nontax=0',
       'weekly-holiday-pay': 'wage=' + wage + '&hours=' + avg,
       'hourly-wage': 'mode=toMonthly&amount=' + wage + '&hours=' + avg,
-      'overtime-pay': 'wage=' + wage,
+      'overtime-pay': 'wage=' + wage + '&overtime=0&holiday=' + mi.hw + '&holidayOver=' + mi.hwOver,
       'freelance-tax': 'mode=fromGross&amount=' + Math.round(total)
     };
     var ready = wage > 0 && avg > 0;
@@ -153,6 +164,7 @@
   function render() { renderCalendar(); renderEditor(); renderSummary(); }
   function setDay(v) {
     if (v === null) delete state.days[selected]; else state.days[selected] = v;
+    if (typeof v === 'number' && $('wl-holwork').checked) state.hol[selected] = 1; else delete state.hol[selected];
     save(); render();
   }
   function msg(text) { var el = $('wl-msg'); el.textContent = text; clearTimeout(msg.t); msg.t = setTimeout(function () { el.textContent = ''; }, 6000); }
@@ -160,17 +172,18 @@
   // ── 백업: 한 줄 텍스트로 묶기 (파일·링크 공용) ──
   function packSafe() {
     // 근무시간의 소수점(.)이 구분자와 겹치지 않게 p 로 바꾼다
-    var days = Object.keys(state.days).sort().map(function (k) { return k.replace(/-/g, '') + '-' + String(state.days[k]).replace('.', 'p'); }).join('_');
+    var days = Object.keys(state.days).sort().map(function (k) { return k.replace(/-/g, '') + '-' + String(state.days[k]).replace('.', 'p') + (state.hol[k] ? 'h' : ''); }).join('_');
     var got = Object.keys(state.got).sort().map(function (k) { return k.replace('-', '') + '-' + state.got[k]; }).join('_');
     return ['1', state.wage, days, got].join('.');
   }
   function unpack(text) {
     var p = String(text).trim().split('.');
     if (p[0] !== '1' || p.length < 3) return null;
-    var raw = { wage: Number(p[1]), days: {}, got: {} };
+    var raw = { wage: Number(p[1]), days: {}, got: {}, hol: {} };
     (p[2] ? p[2].split('_') : []).forEach(function (e) {
-      var m = /^(\d{4})(\d{2})(\d{2})-(x|[\dp]+)$/.exec(e); if (!m) return;
+      var m = /^(\d{4})(\d{2})(\d{2})-(x|[\dp]+)(h?)$/.exec(e); if (!m) return;
       raw.days[m[1] + '-' + m[2] + '-' + m[3]] = m[4] === 'x' ? 'x' : Number(m[4].replace('p', '.'));
+      if (m[5]) raw.hol[m[1] + '-' + m[2] + '-' + m[3]] = 1;
     });
     (p[3] ? p[3].split('_') : []).forEach(function (e) {
       var m = /^(\d{4})(\d{2})-(\d+)$/.exec(e); if (m) raw.got[m[1] + '-' + m[2]] = Number(m[3]);
@@ -183,7 +196,7 @@
     var n = count(s), mine = count(state);
     if (n === 0) { msg(source + '에 기록이 없습니다.'); return; }
     if (mine > 0 && !window.confirm('이 기기에 기록 ' + mine + '일치가 있습니다.\n' + source + '의 기록 ' + n + '일치로 합칠까요?\n같은 날짜는 ' + source + ' 내용으로 바뀝니다.')) return;
-    Object.keys(s.days).forEach(function (k) { state.days[k] = s.days[k]; });
+    Object.keys(s.days).forEach(function (k) { state.days[k] = s.days[k]; if (s.hol[k]) state.hol[k] = 1; else delete state.hol[k]; });
     Object.keys(s.got).forEach(function (k) { state.got[k] = s.got[k]; });
     state.wage = s.wage; $('wl-wage').value = state.wage.toLocaleString('ko-KR');
     save(); render(); msg('기록 ' + n + '일치를 불러왔습니다.');
@@ -207,6 +220,11 @@
   }
   $('wl-save').addEventListener('click', saveHours);
   $('wl-hours').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveHours(); } });
+  $('wl-holwork').addEventListener('change', function () {
+    if (typeof state.days[selected] !== 'number') { if (this.checked) msg('근무시간을 먼저 저장하면 휴일근로 수당이 계산됩니다.'); return; }
+    if (this.checked) state.hol[selected] = 1; else delete state.hol[selected];
+    save(); render();
+  });
   $('wl-absent').addEventListener('click', function () { setDay('x'); });
   $('wl-clear').addEventListener('click', function () { setDay(null); });
   Array.prototype.forEach.call(root.querySelectorAll('[data-quick]'), function (b) {
@@ -255,7 +273,7 @@
   $('wl-wipe').addEventListener('click', function () {
     if (!count(state)) { msg('지울 기록이 없습니다.'); return; }
     if (!window.confirm('이 기기에 저장된 근무 기록 ' + count(state) + '일치를 모두 지울까요?\n되돌릴 수 없습니다. 필요하면 먼저 백업 파일을 저장하세요.')) return;
-    state.days = {}; state.got = {}; save(); render(); msg('기록을 모두 지웠습니다.');
+    state.days = {}; state.got = {}; state.hol = {}; save(); render(); msg('기록을 모두 지웠습니다.');
   });
 
   // ── 시작 ──

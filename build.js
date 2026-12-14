@@ -370,6 +370,8 @@ function workLogPage() {
           <button type="button" class="wl-btn" id="wl-save">저장</button>
         </div>
         <p class="wl-quick"><span class="sr">빠른 입력</span>${[4, 5, 6, 8].map((h) => `<button type="button" data-quick="${h}">${h}시간</button>`).join('')}<button type="button" id="wl-absent">결근</button><button type="button" id="wl-clear">지우기</button></p>
+        <label class="wl-check"><input type="checkbox" id="wl-holwork"><span>휴일근로 수당 적용 (1.5배)</span></label>
+        <p class="hint" id="wl-holhint"></p>
       </div>
     </div>
     <section class="receipt" aria-label="이번 달 예상 급여">
@@ -389,7 +391,7 @@ function workLogPage() {
 
   <article class="prose">
     <h2>주별 근무시간과 주휴수당</h2>
-    <table><thead><tr><th>주 (월~일)</th><th>근무시간</th><th>주휴수당</th></tr></thead><tbody id="wl-weeks"></tbody></table>
+    <table><thead><tr><th>주 (일~토)</th><th>근무시간</th><th>주휴수당</th></tr></thead><tbody id="wl-weeks"></tbody></table>
 
     <h2 id="connect">이 기록으로 바로 계산하기</h2>
     <p>기록한 시급과 근무시간이 계산기에 자동으로 채워집니다.</p>
@@ -428,9 +430,11 @@ function workLogPage() {
     <details class="fold"><summary>계산 방법</summary>
     <ul>
       <li>기본급 = 시급 × 그 달에 기록한 근무시간</li>
-      <li>주휴수당 = 한 주(월~일) 근무시간이 15시간 이상이고 결근이 없으면, 근무시간 ÷ 40 × 8시간분 (최대 8시간)</li>
-      <li>달이 바뀌는 주의 주휴수당은 그 주 일요일이 속한 달에 넣습니다.</li>
-      <li>연장·야간·휴일 가산수당과 세금·4대보험은 넣지 않았습니다. <a href="${url('/overtime-pay/')}">연장·야간·휴일수당 계산기</a>와 <a href="${url('/pay-check/')}">내 급여 점검</a>을 함께 써 보세요.</li>
+      <li>주휴수당 = 한 주(달력 한 줄, 일~토) 근무시간이 15시간 이상이고 결근이 없으면, 근무시간 ÷ 40 × 8시간분 (최대 8시간)</li>
+      <li>달이 바뀌는 주의 주휴수당은 그 주 토요일이 속한 달에 넣습니다.</li>
+      <li>휴일근로 수당을 체크한 날은 8시간까지 시급의 50%, 8시간을 넘는 시간은 100%를 더합니다. 5인 미만 사업장은 가산이 없으니 체크하지 마세요.</li>
+      <li>달력의 빨간 날은 2026~2027년 관공서 공휴일과 대체공휴일입니다. 5인 이상 사업장에서는 유급휴일입니다.</li>
+      <li>연장·야간 가산수당과 세금·4대보험은 넣지 않았습니다. <a href="${url('/overtime-pay/')}">연장·야간·휴일수당 계산기</a>와 <a href="${url('/pay-check/')}">내 급여 점검</a>을 함께 써 보세요.</li>
       <li>원래 주휴수당은 실제 일한 시간이 아니라 계약한 시간(소정근로시간) 기준입니다. 대타·추가 근무가 많았던 주는 실제와 다를 수 있습니다.</li>
     </ul>
     </details>
