@@ -375,7 +375,7 @@ function workLogPage() {
         <label class="wl-check"><input type="checkbox" id="wl-otwork"><span>연장근로 수당 적용 (추가로 일한 시간, 1.5배)</span></label>
         <div class="wl-night" id="wl-otbox" hidden><div class="input"><label class="sr" for="wl-othours">추가로 일한 시간</label><input id="wl-othours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">위 근무시간과 별도로 더 일한 시간</p></div>
         <label class="wl-check"><input type="checkbox" id="wl-nightwork"><span>야간근로 수당 적용 (밤 10시~오전 6시, 0.5배 가산)</span></label>
-        <div class="wl-night" id="wl-nightbox" hidden><div class="input"><label class="sr" for="wl-nighthours">야간에 일한 시간</label><input id="wl-nighthours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">이날 근무 중 밤 10시~오전 6시에 일한 시간</p></div>
+        <div class="wl-night" id="wl-nightbox" hidden><div class="input"><label class="sr" for="wl-nighthours">야간에 일한 시간</label><input id="wl-nighthours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">이날 일한 시간(연장 포함) 중 밤 10시~오전 6시에 해당하는 시간</p></div>
       </div>
     </div>
     <section class="receipt" aria-label="이번 달 예상 급여">

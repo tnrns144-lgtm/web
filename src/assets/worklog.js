@@ -16,7 +16,7 @@
   function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
   function hrs(n) { return (Math.round(n * 100) / 100) + '시간'; }
   function minWage(y) { var r = RATES[y] || RATES[2027] || RATES[2026]; return r ? r.minWage : 0; }
-  function validDay(k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && !isNaN(parse(k).getTime()); }
+  function validDay(k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && iso(parse(k)) === k; }
   function validVal(v) { return v === 'x' || (typeof v === 'number' && v > 0 && v <= 24); }
 
   // 공휴일 (관공서 공휴일·대체공휴일, 2026~2027년)
@@ -36,7 +36,7 @@
     Object.keys(raw.days || {}).forEach(function (k) { if (validDay(k) && validVal(raw.days[k])) out.days[k] = raw.days[k]; });
     Object.keys(raw.got || {}).forEach(function (k) { var g = Number(raw.got[k]); if (/^\d{4}-\d{2}$/.test(k) && g > 0) out.got[k] = Math.round(g); });
     Object.keys(raw.hol || {}).forEach(function (k) { if (typeof out.days[k] === 'number') out.hol[k] = 1; });
-    Object.keys(raw.night || {}).forEach(function (k) { var n = Number(raw.night[k]); if (typeof out.days[k] === 'number' && n > 0) out.night[k] = Math.min(n, out.days[k]); });
+    Object.keys(raw.night || {}).forEach(function (k) { var n = Number(raw.night[k]); if (typeof out.days[k] === 'number' && n > 0) out.night[k] = Math.min(n, out.days[k] + (Number((raw.ot || {})[k]) || 0)); });
     Object.keys(raw.ot || {}).forEach(function (k) { var n = Number(raw.ot[k]); if (typeof out.days[k] === 'number' && n > 0 && n <= 24) out.ot[k] = n; });
     return out;
   }
@@ -67,7 +67,7 @@
     var hours = 0, workDays = 0, hw = 0, hwOver = 0, night = 0, ot = 0;
     for (var d = 1; d <= last.getDate(); d++) {
       var v = state.days[iso(new Date(y, m, d))];
-      if (typeof v === 'number') { hours += v; workDays++; if (state.hol[iso(new Date(y, m, d))]) { hw += Math.min(v, 8); hwOver += Math.max(v - 8, 0); } night += Math.min(state.night[iso(new Date(y, m, d))] || 0, v); ot += state.ot[iso(new Date(y, m, d))] || 0; }
+      if (typeof v === 'number') { hours += v; workDays++; if (state.hol[iso(new Date(y, m, d))]) { hw += Math.min(v, 8); hwOver += Math.max(v - 8, 0); } night += Math.min(state.night[iso(new Date(y, m, d))] || 0, v + (state.ot[iso(new Date(y, m, d))] || 0)); ot += state.ot[iso(new Date(y, m, d))] || 0; }
     }
     // 주휴수당은 그 주가 끝나는 토요일이 속한 달에 넣는다
     var weeks = [], holidayHours = 0;
@@ -175,7 +175,7 @@
   function setDay(v) {
     if (v === null) delete state.days[selected]; else state.days[selected] = v;
     if (typeof v === 'number' && $('wl-holwork').checked) state.hol[selected] = 1; else delete state.hol[selected];
-    if (typeof v === 'number' && $('wl-nightwork').checked) { var n = Number($('wl-nighthours').value); state.night[selected] = n > 0 ? Math.min(n, v) : v; } else delete state.night[selected];
+    if (typeof v === 'number' && $('wl-nightwork').checked) { var n = Number($('wl-nighthours').value); state.night[selected] = n > 0 ? Math.min(n, v + (state.ot[selected] || 0)) : v; } else delete state.night[selected];
     if (typeof v === 'number' && $('wl-otwork').checked) { var o = Number($('wl-othours').value); state.ot[selected] = o > 0 && o <= 24 ? o : 1; } else delete state.ot[selected];
     save(); render();
   }
@@ -261,7 +261,7 @@
   $('wl-nighthours').addEventListener('input', function () {
     var v = state.days[selected], n = Number(this.value);
     if (typeof v !== 'number' || !$('wl-nightwork').checked) return;
-    if (n > 0) state.night[selected] = Math.min(n, v); else return;
+    if (n > 0) state.night[selected] = Math.min(n, v + (state.ot[selected] || 0)); else return;
     save(); renderCalendar(); renderSummary();
   });
   $('wl-absent').addEventListener('click', function () { setDay('x'); });
@@ -324,7 +324,8 @@
   // 링크로 옮겨 온 기록
   var m = /^#d=(.+)$/.exec(location.hash);
   if (m) {
-    var incoming = unpack(decodeURIComponent(m[1]));
+    var incoming = null;
+    try { incoming = unpack(decodeURIComponent(m[1])); } catch (e) { /* 깨진 링크 */ }
     history.replaceState(null, '', location.pathname);
     importState(incoming, '링크');
   }
