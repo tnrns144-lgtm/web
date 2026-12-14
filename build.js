@@ -377,19 +377,19 @@ function workLogPage() {
         <button type="button" class="btn-ghost" id="wl-today">오늘</button>
       </div>
       <div class="wl-grid" id="wl-grid"></div>
-      <div class="wl-edit">
+      <div class="wl-edit" id="wl-edit">
         <p class="wl-edit-head"><strong id="wl-sel"></strong><span id="wl-state"></span></p>
-        <div class="wl-edit-row">
-          <div class="input"><label class="sr" for="wl-hours">근무시간</label><input id="wl-hours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div>
-          <button type="button" class="wl-btn" id="wl-save">저장</button>
-        </div>
+        <form class="wl-edit-row" id="wl-form" novalidate>
+          <div class="input"><label class="sr" for="wl-hours">근무시간</label><input id="wl-hours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0" enterkeyhint="done"><span class="unit">시간</span></div>
+          <button type="submit" class="wl-btn" id="wl-save">저장</button>
+        </form>
         <p class="wl-quick"><span class="sr">빠른 입력</span>${[4, 5, 6, 8].map((h) => `<button type="button" data-quick="${h}">${h}시간</button>`).join('')}<button type="button" id="wl-absent">결근</button><button type="button" id="wl-clear">지우기</button></p>
         <label class="wl-check"><input type="checkbox" id="wl-holwork"><span>휴일근로 수당 적용 (1.5배)</span></label>
         <p class="hint" id="wl-holhint"></p>
         <label class="wl-check"><input type="checkbox" id="wl-otwork"><span>연장근로 수당 적용 (추가로 일한 시간, 1.5배)</span></label>
-        <div class="wl-night" id="wl-otbox" hidden><div class="input"><label class="sr" for="wl-othours">추가로 일한 시간</label><input id="wl-othours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">위 근무시간과 별도로 더 일한 시간</p></div>
+        <div class="wl-night" id="wl-otbox" hidden><div class="input"><label class="sr" for="wl-othours">추가로 일한 시간</label><input id="wl-othours" type="number" inputmode="decimal" enterkeyhint="done" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">위 근무시간과 별도로 더 일한 시간</p></div>
         <label class="wl-check"><input type="checkbox" id="wl-nightwork"><span>야간근로 수당 적용 (밤 10시~오전 6시, 0.5배 가산)</span></label>
-        <div class="wl-night" id="wl-nightbox" hidden><div class="input"><label class="sr" for="wl-nighthours">야간에 일한 시간</label><input id="wl-nighthours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">이날 일한 시간(연장 포함) 중 밤 10시~오전 6시에 해당하는 시간</p></div>
+        <div class="wl-night" id="wl-nightbox" hidden><div class="input"><label class="sr" for="wl-nighthours">야간에 일한 시간</label><input id="wl-nighthours" type="number" inputmode="decimal" enterkeyhint="done" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">이날 일한 시간(연장 포함) 중 밤 10시~오전 6시에 해당하는 시간</p></div>
       </div>
     </div>
     <section class="receipt" aria-label="이번 달 예상 급여">

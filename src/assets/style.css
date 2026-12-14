@@ -273,8 +273,8 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 /* 알바 달력 */
 .wl-warn { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; background: #fdecea; color: #8a2a20; font-weight: 600; font-size: 15px; }
 .wl-nav { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; }
-.wl-nav strong { font-size: 18px; min-width: 7.2em; text-align: center; font-variant-numeric: tabular-nums; }
-.wl-nav .btn-ghost { margin-left: auto; }
+.wl-nav strong { font-size: 18px; min-width: 0; flex: 0 1 7.2em; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+.wl-nav .btn-ghost { margin-left: auto; white-space: nowrap; flex: none; }
 .wl-arrow { width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--paper); font-size: 22px; line-height: 1; color: var(--ink); cursor: pointer; }
 .wl-arrow:hover { border-color: var(--blue); background: var(--blue-wash); }
 .wl-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -357,3 +357,21 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .sit-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 760px) { .sit-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 440px) { .sit-list { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .wl-nav { margin: 14px 0 6px; }
+  .wl-arrow { width: 40px; height: 40px; }
+  .wl-grid { gap: 3px; }
+  .wl-dow { padding: 2px 0; font-size: 12px; }
+  .wl-day { min-height: 46px; padding: 4px 1px 3px; gap: 0; border-radius: 8px; }
+  .wl-num { font-size: 14px; line-height: 1.25; }
+  .wl-hname { font-size: 9.5px; line-height: 1.1; }
+  .wl-badge { min-height: 14px; line-height: 1.2; }
+  .wl-edit { margin-top: 12px; padding-top: 12px; scroll-margin-bottom: 12px; }
+  .wl-edit-head { margin-bottom: 8px; }
+  .wl-edit-row .input input { min-height: 46px; }
+  .wl-edit-row .input .unit { height: 46px; }
+  .wl-btn { min-height: 46px; }
+  .wl-quick { gap: 5px; margin-top: 8px; }
+  .wl-quick button { min-height: 38px; padding: 0 11px; font-size: 14px; }
+  .wl-check { margin-top: 10px; font-size: 14.5px; }
+}

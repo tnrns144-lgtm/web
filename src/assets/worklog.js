@@ -240,21 +240,38 @@
   });
   $('wl-grid').addEventListener('click', function (e) {
     var b = e.target.closest('[data-day]'); if (!b) return;
+    commitPending();
     selected = b.dataset.day;
     var d = parse(selected);
     if (d.getMonth() !== view.getMonth()) view = new Date(d.getFullYear(), d.getMonth(), 1);
-    render(); $('wl-hours').focus({ preventScroll: true });
+    render();
+    // 터치 화면에서는 키보드가 달력을 가리지 않게 자동으로 입력칸을 열지 않는다
+    if (touch) $('wl-edit').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    else $('wl-hours').focus({ preventScroll: true });
   });
-  $('wl-prev').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); selected = iso(view); render(); });
-  $('wl-next').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); selected = iso(view); render(); });
+  $('wl-prev').addEventListener('click', function () { commitPending(); view = new Date(view.getFullYear(), view.getMonth() - 1, 1); selected = iso(view); render(); });
+  $('wl-next').addEventListener('click', function () { commitPending(); view = new Date(view.getFullYear(), view.getMonth() + 1, 1); selected = iso(view); render(); });
   $('wl-today').addEventListener('click', function () { view = new Date(today.getFullYear(), today.getMonth(), 1); selected = iso(today); render(); });
+  var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  // 저장을 누르지 않고 다른 날짜로 넘어가도 입력해 둔 시간은 저장한다
+  function commitPending() {
+    var raw = $('wl-hours').value, h = Number(raw);
+    if (raw === '' || !(h > 0 && h <= 24) || state.days[selected] === Math.round(h * 100) / 100) return;
+    setDay(Math.round(h * 100) / 100);
+  }
   function saveHours() {
     var h = Number($('wl-hours').value);
     if (!(h > 0 && h <= 24)) { msg('근무시간을 0보다 크고 24 이하로 입력해 주세요.'); return; }
     setDay(Math.round(h * 100) / 100);
   }
-  $('wl-save').addEventListener('click', saveHours);
-  $('wl-hours').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveHours(); } });
+  // 저장 버튼, 키보드의 완료·엔터 모두 같은 동작 (폼 제출)
+  $('wl-form').addEventListener('submit', function (e) {
+    e.preventDefault(); saveHours();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  });
+  ['wl-othours', 'wl-nighthours'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
+  });
   $('wl-holwork').addEventListener('change', function () {
     if (typeof state.days[selected] !== 'number') { if (this.checked) msg('근무시간을 먼저 저장하면 휴일근로 수당이 계산됩니다.'); return; }
     if (this.checked) state.hol[selected] = 1; else delete state.hol[selected];
