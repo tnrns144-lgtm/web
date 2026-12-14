@@ -372,6 +372,8 @@ function workLogPage() {
         <p class="wl-quick"><span class="sr">빠른 입력</span>${[4, 5, 6, 8].map((h) => `<button type="button" data-quick="${h}">${h}시간</button>`).join('')}<button type="button" id="wl-absent">결근</button><button type="button" id="wl-clear">지우기</button></p>
         <label class="wl-check"><input type="checkbox" id="wl-holwork"><span>휴일근로 수당 적용 (1.5배)</span></label>
         <p class="hint" id="wl-holhint"></p>
+        <label class="wl-check"><input type="checkbox" id="wl-nightwork"><span>야간근로 수당 적용 (밤 10시~오전 6시, 0.5배 가산)</span></label>
+        <div class="wl-night" id="wl-nightbox" hidden><div class="input"><label class="sr" for="wl-nighthours">야간에 일한 시간</label><input id="wl-nighthours" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">이날 근무 중 밤 10시~오전 6시에 일한 시간</p></div>
       </div>
     </div>
     <section class="receipt" aria-label="이번 달 예상 급여">
@@ -433,8 +435,9 @@ function workLogPage() {
       <li>주휴수당 = 한 주(달력 한 줄, 일~토) 근무시간이 15시간 이상이고 결근이 없으면, 근무시간 ÷ 40 × 8시간분 (최대 8시간)</li>
       <li>달이 바뀌는 주의 주휴수당은 그 주 토요일이 속한 달에 넣습니다.</li>
       <li>휴일근로 수당을 체크한 날은 8시간까지 시급의 50%, 8시간을 넘는 시간은 100%를 더합니다. 5인 미만 사업장은 가산이 없으니 체크하지 마세요.</li>
+      <li>야간근로 수당을 체크한 날은 밤 10시~오전 6시에 일한 시간마다 시급의 50%를 더합니다. 5인 미만 사업장은 해당하지 않습니다.</li>
       <li>달력의 빨간 날은 2026~2027년 관공서 공휴일과 대체공휴일입니다. 5인 이상 사업장에서는 유급휴일입니다.</li>
-      <li>연장·야간 가산수당과 세금·4대보험은 넣지 않았습니다. <a href="${url('/overtime-pay/')}">연장·야간·휴일수당 계산기</a>와 <a href="${url('/pay-check/')}">내 급여 점검</a>을 함께 써 보세요.</li>
+      <li>연장근로 가산수당(하루 8시간·주 40시간 초과)과 세금·4대보험은 넣지 않았습니다. <a href="${url('/overtime-pay/')}">연장·야간·휴일수당 계산기</a>와 <a href="${url('/pay-check/')}">내 급여 점검</a>을 함께 써 보세요.</li>
       <li>원래 주휴수당은 실제 일한 시간이 아니라 계약한 시간(소정근로시간) 기준입니다. 대타·추가 근무가 많았던 주는 실제와 다를 수 있습니다.</li>
     </ul>
     </details>
