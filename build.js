@@ -356,6 +356,11 @@ function workLogPage() {
         <label for="wl-wage">시급</label>
         <div class="input"><input id="wl-wage" type="text" inputmode="numeric" data-type="money" autocomplete="off"><span class="unit">원</span></div>
       </div>
+      <fieldset class="field wl-tax">
+        <legend>세금·보험 떼는 방식</legend>
+        <div class="seg">${[['ins', '4대보험'], ['f33', '3.3%'], ['none', '떼지 않음']].map(([v, t]) => `<label><input type="radio" name="wl-tax" value="${v}"${v === 'ins' ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+        <p class="hint">급여명세서나 계약서에서 확인하세요. 세후 금액 계산에만 씁니다.</p>
+      </fieldset>
       <div class="wl-nav">
         <button type="button" class="wl-arrow" id="wl-prev" aria-label="이전 달">‹</button>
         <strong id="wl-month" aria-live="polite"></strong>
@@ -440,7 +445,8 @@ function workLogPage() {
       <li>야간근로 수당을 체크한 날은 밤 10시~오전 6시에 일한 시간마다 시급의 50%를 더합니다. 5인 미만 사업장은 해당하지 않습니다.</li>
       <li>달력의 빨간 날은 2026~2027년 관공서 공휴일과 대체공휴일입니다. 5인 이상 사업장에서는 유급휴일입니다.</li>
       <li>연장근로 수당을 체크한 날은 추가로 일한 시간을 따로 입력합니다. 그 시간은 시급의 1.5배로 계산하고, 주휴수당을 따지는 근무시간에는 넣지 않습니다. 5인 미만 사업장은 1배만 받으니 체크하지 말고 근무시간에 더해 주세요.</li>
-      <li>세금·4대보험은 넣지 않았습니다. <a href="${url('/overtime-pay/')}">연장·야간·휴일수당 계산기</a>와 <a href="${url('/pay-check/')}">내 급여 점검</a>을 함께 써 보세요.</li>
+      <li>세후 금액은 고른 방식에 따라 계산합니다. 4대보험은 국민연금·건강보험·장기요양·고용보험과 소득세(부양가족 1명 기준 추정), 3.3%는 소득세 3%와 지방소득세 0.3%를 뺍니다.</li>
+      <li>부양가족이나 비과세 수당이 있다면 <a href="${url('/salary/')}">월급 실수령액 계산기</a>에서 더 정확히 계산할 수 있습니다.</li>
       <li>원래 주휴수당은 실제 일한 시간이 아니라 계약한 시간(소정근로시간) 기준입니다. 대타·추가 근무가 많았던 주는 실제와 다를 수 있습니다.</li>
     </ul>
     </details>

@@ -27,9 +27,9 @@
 
   // ── 저장 ──
   var today = new Date();
-  var state = { v: 1, wage: minWage(today.getFullYear()), days: {}, got: {}, hol: {}, night: {}, ot: {} };
+  var state = { v: 1, wage: minWage(today.getFullYear()), days: {}, got: {}, hol: {}, night: {}, ot: {}, tax: 'ins' };
   function clean(raw) {
-    var out = { v: 1, wage: 0, days: {}, got: {}, hol: {}, night: {}, ot: {} };
+    var out = { v: 1, wage: 0, days: {}, got: {}, hol: {}, night: {}, ot: {}, tax: 'ins' };
     if (!raw || typeof raw !== 'object') return null;
     var w = Number(raw.wage);
     out.wage = w > 0 && w < 10000000 ? Math.round(w) : minWage(today.getFullYear());
@@ -38,6 +38,7 @@
     Object.keys(raw.hol || {}).forEach(function (k) { if (typeof out.days[k] === 'number') out.hol[k] = 1; });
     Object.keys(raw.night || {}).forEach(function (k) { var n = Number(raw.night[k]); if (typeof out.days[k] === 'number' && n > 0) out.night[k] = Math.min(n, out.days[k] + (Number((raw.ot || {})[k]) || 0)); });
     Object.keys(raw.ot || {}).forEach(function (k) { var n = Number(raw.ot[k]); if (typeof out.days[k] === 'number' && n > 0 && n <= 24) out.ot[k] = n; });
+    if (raw.tax === 'f33' || raw.tax === 'none') out.tax = raw.tax;
     return out;
   }
   var storageOk = true;
@@ -128,16 +129,30 @@
       (hwPay > 0 ? row('휴일근로 가산 (' + hrs(mi.hw + mi.hwOver) + ')', won(hwPay)) : '') +
       (otPay > 0 ? row('연장근로 수당 (' + hrs(mi.ot) + ', 1.5배)', won(otPay)) : '') +
       (ngPay > 0 ? row('야간근로 가산 (' + hrs(mi.night) + ')', won(ngPay)) : '');
-    var label = '예상 세전 급여', value = won(total), note = '';
+    // 세후 추정: 4대보험 가입 / 3.3% / 떼지 않음
+    var net = total, taxRows = '';
+    if (state.tax === 'ins' && window.CALC_NET && total > 0) {
+      var np = window.CALC_NET({ year: RATES[y] ? y : 'auto', monthly: total, nontax: 0, family: 1, kids: 0 });
+      var ins = np.pension + np.health + np.care + np.emp, tx = np.tax + np.local;
+      net = total - ins - tx;
+      taxRows = row('4대보험', '-' + won(ins), 'minus') + row('소득세·지방소득세', (tx > 0 ? '-' : '') + won(tx), 'minus');
+    } else if (state.tax === 'f33') {
+      var t33 = Math.floor(total * 0.03 / 10) * 10, l33 = Math.floor(t33 * 0.1 / 10) * 10;
+      net = total - t33 - l33;
+      taxRows = row('3.3% 세금', '-' + won(t33 + l33), 'minus');
+    }
+    rows += row('예상 세전 급여', won(total), 'sep') + taxRows;
+    var label = '예상 실수령액 (세후)', value = won(net), note = '';
     if (got > 0) {
       var diff = total - got;
-      rows += row('예상 세전 급여', won(total), 'sep') + row('실제 받은 세전 급여', won(got), 'minus');
+      rows += row('예상 실수령액 (세후)', won(net)) + row('실제 받은 세전 급여', won(got), 'sep');
       if (diff > Math.max(total * 0.01, 1000)) { label = '덜 받은 것으로 보이는 금액'; value = won(diff); note = '기록한 시간 기준으로 예상보다 적게 받았습니다. 급여명세서와 비교해 보세요. '; }
       else if (diff < -Math.max(total * 0.01, 1000)) { label = '예상보다 더 받은 금액'; value = won(-diff); note = '연장·야간수당이나 다른 수당이 포함됐을 수 있습니다. '; }
       else { label = '예상과 차이'; value = '거의 없음'; }
     }
     if (wage > 0 && wage < min) note += '시급이 ' + y + '년 최저시급(' + won(min) + ')보다 낮습니다. ';
-    note += '세금·4대보험을 떼기 전 금액이며, 휴일·야간·연장 수당은 체크한 날만 반영합니다.';
+    if (state.tax === 'ins') note += '4대보험과 소득세는 부양가족 1명 기준 추정치입니다. ' + (mi.hours > 0 && mi.hours < 60 ? '월 60시간 미만이면 보통 4대보험에 가입하지 않으니 "떼지 않음"도 확인해 보세요. ' : '');
+    note += '휴일·야간·연장 수당은 체크한 날만 반영합니다.';
     $('wl-r-body').innerHTML = mi.workDays === 0 && mi.holidayHours === 0
       ? '<p class="r-empty">달력에서 날짜를 눌러 근무시간을 기록해 보세요.</p>'
       : '<dl class="r-rows">' + rows + '</dl><div class="r-total"><span class="r-total-label">' + label + '</span><strong class="r-total-value">' + value + '</strong></div><p class="r-note">' + note + '</p>';
@@ -186,7 +201,7 @@
     // 근무시간의 소수점(.)이 구분자와 겹치지 않게 p 로 바꾼다
     var days = Object.keys(state.days).sort().map(function (k) { return k.replace(/-/g, '') + '-' + String(state.days[k]).replace('.', 'p') + (state.hol[k] ? 'h' : '') + (state.night[k] ? 'n' + String(state.night[k]).replace('.', 'p') : '') + (state.ot[k] ? 'o' + String(state.ot[k]).replace('.', 'p') : ''); }).join('_');
     var got = Object.keys(state.got).sort().map(function (k) { return k.replace('-', '') + '-' + state.got[k]; }).join('_');
-    return ['1', state.wage, days, got].join('.');
+    return ['1', state.wage, days, got, state.tax].join('.');
   }
   function unpack(text) {
     var p = String(text).trim().split('.');
@@ -202,6 +217,7 @@
     (p[3] ? p[3].split('_') : []).forEach(function (e) {
       var m = /^(\d{4})(\d{2})-(\d+)$/.exec(e); if (m) raw.got[m[1] + '-' + m[2]] = Number(m[3]);
     });
+    if (p[4]) raw.tax = p[4];
     return clean(raw);
   }
   function count(s) { return Object.keys(s.days).length; }
@@ -212,11 +228,16 @@
     if (mine > 0 && !window.confirm('이 기기에 기록 ' + mine + '일치가 있습니다.\n' + source + '의 기록 ' + n + '일치로 합칠까요?\n같은 날짜는 ' + source + ' 내용으로 바뀝니다.')) return;
     Object.keys(s.days).forEach(function (k) { state.days[k] = s.days[k]; if (s.hol[k]) state.hol[k] = 1; else delete state.hol[k]; if (s.night[k]) state.night[k] = s.night[k]; else delete state.night[k]; if (s.ot[k]) state.ot[k] = s.ot[k]; else delete state.ot[k]; });
     Object.keys(s.got).forEach(function (k) { state.got[k] = s.got[k]; });
+    state.tax = s.tax; syncTax();
     state.wage = s.wage; $('wl-wage').value = state.wage.toLocaleString('ko-KR');
     save(); render(); msg('기록 ' + n + '일치를 불러왔습니다.');
   }
 
+  function syncTax() { Array.prototype.forEach.call(root.querySelectorAll('input[name="wl-tax"]'), function (r) { r.checked = r.value === state.tax; }); }
   // ── 이벤트 ──
+  Array.prototype.forEach.call(root.querySelectorAll('input[name="wl-tax"]'), function (r) {
+    r.addEventListener('change', function () { if (r.checked) { state.tax = r.value; save(); renderSummary(); } });
+  });
   $('wl-grid').addEventListener('click', function (e) {
     var b = e.target.closest('[data-day]'); if (!b) return;
     selected = b.dataset.day;
@@ -317,6 +338,7 @@
 
   // ── 시작 ──
   load();
+  syncTax();
   $('wl-wage').value = state.wage ? state.wage.toLocaleString('ko-KR') : '';
   try { localStorage.setItem(KEY + ':t', '1'); localStorage.removeItem(KEY + ':t'); } catch (e) { storageOk = false; }
   $('wl-storage').hidden = storageOk;

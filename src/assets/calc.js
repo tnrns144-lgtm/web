@@ -959,5 +959,5 @@
 
   var api = { CALC: CALC, RATES: RATES, simpleTax: simpleTax, netPay: netPay, rateOf: rateOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else { root.CALC = CALC; root.CALC_RATES = RATES; }
+  else { root.CALC = CALC; root.CALC_RATES = RATES; root.CALC_NET = netPay; }
 })(typeof window !== 'undefined' ? window : this);
