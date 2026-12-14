@@ -375,3 +375,11 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
   .wl-quick button { min-height: 38px; padding: 0 11px; font-size: 14px; }
   .wl-check { margin-top: 10px; font-size: 14.5px; }
 }
+
+/* 모바일: 누르기 쉬운 링크 높이 */
+@media (max-width: 720px) {
+  .foot ul { gap: 0; }
+  .foot ul a, .foot-bottom a { display: inline-block; padding: 8px 0; }
+  .foot-bottom { align-items: center; }
+  .num-table a, .crumb a { display: inline-block; padding: 6px 0; }
+}
