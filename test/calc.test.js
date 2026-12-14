@@ -174,3 +174,23 @@ test('출산전후휴가 급여: 90일, 기업 규모별 부담 주체', () => {
   // 다태아 120일(유급 75일), 통상임금이 상한보다 낮으면 전액
   assert.strictEqual(n(CALC['maternity-leave-pay']({ wage: 2100000, kind: 'multi', size: 'sme', year: 2026 }).head.value), 8400000);
 });
+
+test('내 급여 점검', () => {
+  const f = CALC['pay-check'];
+  // 시급 10,320 × 주 20시간, 주휴 빠짐 → 차이가 주휴수당
+  const a = f({ year: 2026, type: 'hourly', wage: 10320, hours: 20, size: '5plus', received: Math.round(10320 * 20 * 365 / 7 / 12) });
+  assert.ok(Math.abs(n(a.head.value) - 10320 * 4 * 365 / 7 / 12) < 20);
+  assert.ok(a.note.includes('주휴수당'));
+  // 월급제 최저임금 정확히 → 차이 없음
+  const b = f({ year: 2027, type: 'monthly', monthly: 2236300, hours: 40, size: '5plus', received: 2236300 });
+  assert.strictEqual(b.head.value, '거의 없음');
+  // 최저임금 미달
+  const c = f({ year: 2027, type: 'hourly', wage: 9000, hours: 40, size: '5plus', received: 1881000 });
+  assert.strictEqual(c.table.body[0][1], '미달');
+  assert.ok(n(c.head.value) > 300000);
+  // 5인 미만: 연장 1배, 야간 가산 없음
+  const d5 = f({ year: 2027, type: 'hourly', wage: 10700, hours: 40, size: '5plus', ot: 10, night: 10 });
+  const d4 = f({ year: 2027, type: 'hourly', wage: 10700, hours: 40, size: 'under5', ot: 10, night: 10 });
+  assert.strictEqual(n(d5.head.value) - n(d4.head.value), 10700 * 10);
+  assert.ok(f({ type: 'hourly', wage: 0, hours: 20 }).empty);
+});

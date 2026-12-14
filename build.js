@@ -256,6 +256,7 @@ function homePage() {
     <div class="hero-text">
       <h1>일한 만큼 받고 있는지<br>숫자로 확인하세요.</h1>
       <p class="lead">월급 실수령액, 주휴수당, 퇴직금, 실업급여를 2027년 기준으로 계산합니다. 무엇을 더하고 뺐는지 영수증처럼 한 줄씩 보여드립니다.</p>
+      <a class="check-cta" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>시급·근무시간·받은 돈만 넣으면 덜 받은 돈이 있는지 확인</small></span><i aria-hidden="true">→</i></a>
       <form class="search" role="search" onsubmit="return false">
         <label class="sr" for="q">계산기 검색</label>
         <input id="q" type="search" placeholder="계산기 검색 (주휴수당, 퇴직금, 연차)" autocomplete="off">

@@ -58,6 +58,11 @@ h1, h2, h3 { line-height: 1.3; letter-spacing: -0.02em; }
 .hero-receipt .r-total-value { font-size: 28px; }
 .hero-receipt-cta { margin: 16px 0 0; text-align: center; font-weight: 700; font-size: 15px; color: var(--blue-deep); text-decoration: underline; text-underline-offset: 3px; }
 .lead { color: var(--muted); font-size: 17px; margin: 0 0 24px; max-width: 40em; }
+.check-cta { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 560px; margin: 0 0 14px; padding: 14px 20px; border-radius: 12px; background: var(--blue-deep); color: #fff; text-decoration: none; box-shadow: var(--shadow); }
+.check-cta:hover { background: var(--blue); }
+.check-cta b { display: block; font-size: 18px; }
+.check-cta small { display: block; margin-top: 2px; font-size: 14px; opacity: .85; }
+.check-cta i { font-style: normal; font-size: 22px; }
 .search input { width: 100%; max-width: 560px; height: 56px; padding: 0 22px; border: 1px solid #c4c0b6; border-radius: 12px; background: var(--paper); font-size: 17px; box-shadow: var(--shadow); }
 .search input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-wash); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }

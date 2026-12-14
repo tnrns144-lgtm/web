@@ -210,6 +210,73 @@
 
   function holidayHours(h) { return h >= 15 ? Math.min(h, 40) / 40 * 8 : 0; }
 
+  CALC['pay-check'] = function (v) {
+    var monthly = v.type === 'monthly';
+    var h = num(v.hours), pay = monthly ? num(v.monthly) : num(v.wage);
+    if (pay <= 0 || h <= 0) return { empty: (monthly ? '월급' : '시급') + '과 1주 근로시간을 입력해 주세요.' };
+    var R = rateOf(v.year), min = R.r.minWage, W = 365 / 7 / 12;
+    var small = v.size === 'under5';
+    var hh = holidayHours(h), paidH = (h + hh) * W;
+    var myRate = monthly ? pay / paidH : pay;
+    var rate = Math.max(myRate, min), under = myRate < min;
+    var base = monthly ? rate * paidH : rate * h * W;
+    var hol = monthly ? 0 : rate * hh * W;
+    var ot = num(v.ot), night = num(v.night), hd = num(v.holiday);
+    var otPay = rate * ot * (small ? 1 : 1.5);
+    var nightPay = small ? 0 : rate * night * 0.5;
+    var hdPay = rate * hd * (small ? 1 : 1.5);
+    var expected = floor10(base + hol + otPay + nightPay + hdPay);
+    var got = num(v.received);
+    var rows = [
+      { l: monthly ? '통상시급 (월급 ÷ ' + fix(paidH, 0) + '시간)' : '내 시급', v: won(myRate) },
+      { l: R.year + '년 최저시급', v: won(min) },
+      { l: monthly ? '기본급 (주휴수당 포함)' : '기본급 (근로시간분)', v: won(base), k: 'sep' }
+    ];
+    if (!monthly) rows.push({ l: '주휴수당', v: won(hol) });
+    if (ot > 0) rows.push({ l: '연장근로 ' + fix(ot, 1) + '시간 (' + (small ? '1배' : '1.5배') + ')', v: won(otPay) });
+    if (night > 0) rows.push({ l: '야간 가산 ' + fix(night, 1) + '시간 (' + (small ? '없음' : '0.5배') + ')', v: won(nightPay) });
+    if (hd > 0) rows.push({ l: '휴일근로 ' + fix(hd, 1) + '시간 (' + (small ? '1배' : '1.5배') + ')', v: won(hdPay) });
+    rows.push({ l: '받아야 할 세전 급여', v: won(expected), k: 'sep' });
+
+    var ok = function (b, y, n) { return b ? y : n; };
+    var table = {
+      caption: '항목별 점검',
+      head: ['항목', '결과', '설명'],
+      body: [
+        ['최저임금', under ? '미달' : '충족', under ? '시급이 최저시급보다 ' + won(min - myRate) + ' 적습니다. 최저시급으로 계산했습니다.' : '시급이 최저시급 이상입니다.'],
+        ['주휴수당', hh > 0 ? '대상' : '대상 아님', hh > 0 ? (monthly ? '월급에 포함된 것으로 봤습니다.' : '개근한 주마다 ' + fix(hh, 1) + '시간분을 받습니다.') : '1주 15시간 미만이면 발생하지 않습니다.'],
+        ['연장·야간·휴일 가산', small ? '의무 없음' : '적용', small ? '5인 미만 사업장은 더 일한 시간만큼만 받습니다.' : '연장·휴일 1.5배, 야간은 0.5배를 더 받습니다.'],
+        ['4대보험', h * W >= 60 ? '가입 대상' : '산재보험만', h * W >= 60 ? '월 60시간 이상이면 4대보험 가입 대상입니다.' : '월 60시간 미만은 산재보험만 의무입니다. 3개월 이상 일하면 고용보험도 가입합니다.'],
+        ['연차휴가', ok(!small && h >= 15, '대상', '대상 아님'), small ? '5인 미만 사업장은 연차 의무가 없습니다.' : (h >= 15 ? '1개월 개근마다 1일, 1년 뒤 15일이 생깁니다.' : '1주 15시간 미만이면 발생하지 않습니다.')],
+        ['퇴직금', h >= 15 ? '1년 이상이면 대상' : '대상 아님', h >= 15 ? '사업장 규모와 상관없이 1년 이상 일하면 받습니다.' : '1주 15시간 미만이면 발생하지 않습니다.']
+      ]
+    };
+    var tail = ' 입력하신 내용 기준 추정이며, 한 달을 4.345주로 계산해 실제 달과 조금 다를 수 있습니다.';
+    if (got <= 0) {
+      return { head: { label: '받아야 할 세전 급여 (월)', value: won(expected) }, rows: rows, table: table,
+        note: '실제 받은 세전 급여를 입력하면 덜 받은 금액이 있는지 비교해 드립니다.' + tail };
+    }
+    var diff = expected - got, tol = Math.max(expected * 0.03, 10000);
+    rows.push({ l: '실제 받은 세전 급여', v: won(got), k: 'minus' });
+    var head, note;
+    if (diff > tol) {
+      rows.push({ l: '1년이면', v: won(diff * 12) });
+      head = { label: '덜 받은 것으로 보이는 금액 (월)', value: won(diff) };
+      var why = [];
+      if (under) why.push('시급이 최저임금보다 낮습니다.');
+      if (!monthly && hol > 0 && Math.abs(diff - hol) <= hol * 0.2) why.push('차이가 주휴수당과 비슷합니다. 주휴수당이 빠졌을 가능성이 큽니다.');
+      else if (otPay + nightPay + hdPay > 0 && !small) why.push('연장·야간·휴일 가산이 제대로 붙었는지 급여명세서에서 확인해 보세요.');
+      note = (why.length ? why.join(' ') : '급여명세서의 지급 항목과 위 내역을 한 줄씩 비교해 보세요.') + ' 3년 안의 임금은 청구할 수 있습니다.' + tail;
+    } else if (diff < -tol) {
+      head = { label: '법정 기준보다 더 받는 금액 (월)', value: won(-diff) };
+      note = '법으로 정한 최소 금액보다 많이 받고 있습니다.' + tail;
+    } else {
+      head = { label: '법정 기준과 차이', value: '거의 없음' };
+      note = '받아야 할 금액과 실제 받은 금액이 비슷합니다 (차이 ' + won(Math.abs(diff)) + ').' + tail;
+    }
+    return { head: head, rows: rows, table: table, note: note };
+  };
+
   CALC['weekly-holiday-pay'] = function (v) {
     var wage = num(v.wage), h = num(v.hours);
     if (wage <= 0 || h <= 0) return { empty: '시급과 1주 근로시간을 입력해 주세요.' };
