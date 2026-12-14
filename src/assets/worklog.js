@@ -144,10 +144,10 @@
     rows += row('예상 세전 급여', won(total), 'sep') + taxRows;
     var label = '예상 실수령액 (세후)', value = won(net), note = '';
     if (got > 0) {
-      var diff = total - got;
-      rows += row('예상 실수령액 (세후)', won(net)) + row('실제 받은 세전 급여', won(got), 'sep');
-      if (diff > Math.max(total * 0.01, 1000)) { label = '덜 받은 것으로 보이는 금액'; value = won(diff); note = '기록한 시간 기준으로 예상보다 적게 받았습니다. 급여명세서와 비교해 보세요. '; }
-      else if (diff < -Math.max(total * 0.01, 1000)) { label = '예상보다 더 받은 금액'; value = won(-diff); note = '연장·야간수당이나 다른 수당이 포함됐을 수 있습니다. '; }
+      var diff = net - got, tol = Math.max(net * 0.02, 3000);
+      rows += row('예상 실수령액 (세후)', won(net)) + row('실제 통장에 들어온 돈', won(got), 'sep');
+      if (diff > tol) { label = '덜 받은 것으로 보이는 금액'; value = won(diff); note = '기록한 시간 기준으로 예상보다 적게 들어왔습니다. 급여명세서의 지급·공제 항목과 비교해 보세요. '; }
+      else if (diff < -tol) { label = '예상보다 더 받은 금액'; value = won(-diff); note = '다른 수당이 포함됐거나 세금·보험 떼는 방식이 다를 수 있습니다. '; }
       else { label = '예상과 차이'; value = '거의 없음'; }
     }
     if (wage > 0 && wage < min) note += '시급이 ' + y + '년 최저시급(' + won(min) + ')보다 낮습니다. ';

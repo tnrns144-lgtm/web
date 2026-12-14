@@ -390,9 +390,9 @@ function workLogPage() {
         <p class="r-name">이번 달 예상 급여</p>
         <div id="wl-r-body" aria-live="polite"></div>
         <div class="field wl-got">
-          <label for="wl-got">실제 받은 세전 급여 (선택)</label>
+          <label for="wl-got">실제 통장에 들어온 돈 (선택)</label>
           <div class="input"><input id="wl-got" type="text" inputmode="numeric" data-type="money" autocomplete="off"><span class="unit">원</span></div>
-          <p class="hint">월급을 받은 뒤 넣으면 예상 금액과 비교합니다.</p>
+          <p class="hint">세금·보험을 떼고 받은 금액을 넣으면 예상 실수령액과 비교합니다.</p>
         </div>
       </div>
     </section>
