@@ -195,3 +195,28 @@ test('내 급여 점검', () => {
   assert.strictEqual(n(d5.head.value) - n(d4.head.value), 10700 * 10);
   assert.ok(f({ type: 'hourly', wage: 0, hours: 20 }).empty);
 });
+
+test('퇴사 정산 한 번에', () => {
+  const f = CALC['quit-all'];
+  const base = { year: 2026, start: '2023-01-01', end: '2025-12-31', pay: 3000000, leave: 5, age: 'under50' };
+  const sev = n(CALC['severance']({ start: base.start, end: base.end, pay3: 9000000 }).head.value);
+  const leave = 3000000 / 209 * 8 * 5;
+  const self = f({ ...base, reason: 'self' });
+  assert.ok(Math.abs(n(self.head.value) - (sev + leave)) < 5);
+  const forced = f({ ...base, reason: 'forced' });
+  const ub = n(CALC['unemployment-benefit']({ year: 2026, age: 'under50', period: 'y3', pay: 3000000, hours: 8 }).head.value);
+  assert.ok(Math.abs(n(forced.head.value) - (sev + leave + ub)) < 5);
+  const fired = f({ ...base, reason: 'fired', noticed: 0 });
+  assert.ok(Math.abs(n(fired.head.value) - n(forced.head.value) - 3000000 / 209 * 240) < 5);
+  // 1년 미만: 퇴직금 없음
+  assert.ok(f({ ...base, start: '2025-08-01', reason: 'self' }).rows[1].v.includes('대상 아님'));
+});
+test('출산·육아휴직 한 번에', () => {
+  const f = CALC['baby-all'];
+  const m = n(CALC['maternity-leave-pay']({ year: 2026, wage: 3000000, kind: 'single', size: 'sme' }).head.value);
+  const p = n(CALC['parental-leave-pay']({ wage: 3000000, months: 12, type: 'normal' }).head.value);
+  const r = f({ year: 2026, wage: 3000000, kind: 'single', size: 'sme', months: 12, type: 'normal' });
+  assert.strictEqual(n(r.head.value), m + p);
+  assert.strictEqual(r.table.body.length, 13);
+  assert.strictEqual(n(f({ year: 2026, wage: 3000000, kind: 'single', size: 'sme', months: 0 }).head.value), m);
+});

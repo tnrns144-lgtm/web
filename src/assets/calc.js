@@ -888,6 +888,75 @@
     };
   };
 
+  // ───────── 상황별 한 번에 ─────────
+  CALC['quit-all'] = function (v) {
+    var s = pd(v.start), e = pd(v.end), pay = num(v.pay);
+    if (!s || !e) return { empty: '입사일과 퇴사일을 입력해 주세요.' };
+    if (e < s) return { error: '퇴사일이 입사일보다 빠릅니다. 날짜를 다시 확인해 주세요.' };
+    if (pay <= 0) return { empty: '세전 월급을 입력해 주세요.' };
+    var worked = dayDiff(s, addDays(e, 1));
+    var sevR = CALC['severance']({ start: v.start, end: v.end, pay3: pay * 3 });
+    var sev = worked >= 365 ? Number(String(sevR.head.value).replace(/[^0-9]/g, '')) : 0;
+    var dayWage = pay / 209 * 8;
+    var leave = dayWage * num(v.leave);
+    var fired = v.reason === 'fired', forced = fired || v.reason === 'forced';
+    var notice = fired && worked >= 90 && num(v.noticed) < 30 ? dayWage * 30 : 0;
+    var ub = 0, ubDays = 0, ubDaily = 0;
+    if (forced && worked >= 180) {
+      var period = worked < 365 ? 'y0' : worked < 365 * 3 ? 'y1' : worked < 365 * 5 ? 'y3' : worked < 365 * 10 ? 'y5' : 'y10';
+      var u = CALC['unemployment-benefit']({ year: v.year, age: v.age, period: period, pay: pay, hours: 8 });
+      ub = Number(String(u.head.value).replace(/[^0-9]/g, ''));
+      ubDays = parseInt(u.rows[5].v, 10); ubDaily = ub / ubDays;
+    }
+    var once = sev + leave + notice;
+    var rows = [
+      { l: '재직일수', v: comma(worked) + '일' },
+      { l: '퇴직금', v: worked >= 365 ? won(sev) : '대상 아님 (1년 미만)', k: 'sep' },
+      { l: '남은 연차수당 (' + fix(num(v.leave), 1) + '일)', v: won(leave) }
+    ];
+    if (fired) rows.push({ l: '해고예고수당', v: notice > 0 ? won(notice) : '대상 아님' });
+    rows.push({ l: '퇴사 때 받는 돈 (세전)', v: won(once), k: 'sep' });
+    rows.push({ l: '실업급여 (' + (ub > 0 ? ubDays + '일' : '대상 아님') + ')', v: ub > 0 ? won(ub) : '0원' });
+    var body = [
+      ['퇴직금', worked >= 365 ? won(sev) : '없음', '퇴사 후 14일 안에 지급'],
+      ['남은 연차수당', won(leave), '퇴사 후 14일 안에 지급'],
+    ];
+    if (fired) body.push(['해고예고수당', notice > 0 ? won(notice) : '없음', worked < 90 ? '근무 3개월 미만은 대상 아님' : notice > 0 ? '30일 전에 알리지 않았을 때 30일분' : '30일 전에 통보받아 대상 아님']);
+    body.push(['실업급여', ub > 0 ? '하루 ' + won(ubDaily) + ' × ' + ubDays + '일' : '없음', ub > 0 ? '고용센터에 신청, 4주마다 지급' : (forced ? '고용보험 가입 180일 이상이어야 받습니다.' : '자발적 퇴사는 원칙적으로 받지 못합니다.')]);
+    var note = '주 40시간(월 209시간) 근무, 월급이 일정한 경우로 계산한 세전 추정치입니다.';
+    if (!forced) note += ' 자발적 퇴사라도 임금체불, 통근 곤란, 괴롭힘 같은 정당한 사유가 있으면 실업급여를 받을 수 있습니다.';
+    return { head: { label: '퇴사하면 받을 돈 합계', value: won(once + ub) }, rows: rows, note: note,
+      table: { caption: '항목별 금액과 받는 시기', head: ['항목', '금액', '언제·어떻게'], body: body } };
+  };
+
+  CALC['baby-all'] = function (v) {
+    var wage = num(v.wage), months = Math.round(num(v.months));
+    if (wage <= 0) return { empty: '월 통상임금을 입력해 주세요.' };
+    if (months > 18) return { error: '육아휴직은 자녀 1명당 최대 18개월까지 쓸 수 있습니다.' };
+    var n = function (r) { return Number(String(r.head.value).replace(/[^0-9]/g, '')); };
+    var mat = CALC['maternity-leave-pay']({ year: v.year, wage: wage, kind: v.kind, size: v.size });
+    var matPay = n(mat), matDays = v.kind === 'multi' ? 120 : v.kind === 'premature' ? 100 : 90;
+    var par = months > 0 ? CALC['parental-leave-pay']({ wage: wage, months: months, type: v.type }) : null;
+    var parPay = par ? n(par) : 0;
+    var total = matPay + parPay, span = matDays / 30 + months;
+    var usual = wage * span;
+    var body = [['출산전후휴가 ' + matDays + '일', '통상임금 100% (일부 상한)', won(matPay)]];
+    if (par) par.table.body.forEach(function (b) { body.push(['육아휴직 ' + b[0], b[1] + ' (상한 ' + b[2] + ')', b[3]]); });
+    return {
+      head: { label: '출산휴가 + 육아휴직 받을 돈', value: won(total) },
+      rows: [
+        { l: '월 통상임금', v: won(wage) },
+        { l: '쉬는 기간', v: '약 ' + fix(span, 1) + '개월' },
+        { l: '출산전후휴가 급여 (' + matDays + '일)', v: won(matPay), k: 'sep' },
+        { l: '육아휴직 급여 (' + months + '개월)', v: won(parPay) },
+        { l: '월평균 받는 돈', v: won(total / span), k: 'sep' },
+        { l: '평소 급여 대비', v: fix(total / usual * 100, 0) + '%' }
+      ],
+      note: '출산휴가에 이어 육아휴직을 쓰는 경우의 추정치입니다. 육아휴직 급여는 세금을 떼지 않습니다. 배우자가 따로 받는 급여는 포함하지 않았습니다.',
+      table: { caption: '기간별 받는 돈', head: ['기간', '기준', '받는 금액'], body: body }
+    };
+  };
+
   var api = { CALC: CALC, RATES: RATES, simpleTax: simpleTax, netPay: netPay, rateOf: rateOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.CALC = CALC; root.CALC_RATES = RATES; }
