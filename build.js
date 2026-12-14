@@ -371,6 +371,18 @@ function workLogPage() {
     <h2>주별 근무시간과 주휴수당</h2>
     <table><thead><tr><th>주 (월~일)</th><th>근무시간</th><th>주휴수당</th></tr></thead><tbody id="wl-weeks"></tbody></table>
 
+    <h2 id="connect">이 기록으로 바로 계산하기</h2>
+    <p>기록한 시급과 근무시간이 계산기에 자동으로 채워집니다.</p>
+    <ul class="wl-links" id="wl-links">${[
+      ['pay-check', '내 급여 점검', '한 달 다 일하면 받아야 할 돈'],
+      ['salary', '월급 실수령액', '세금·4대보험 떼고 받는 돈'],
+      ['weekly-holiday-pay', '주휴수당', '주 평균 근무시간 기준'],
+      ['hourly-wage', '시급 → 월급 환산', '한 달 꽉 채워 일하면'],
+      ['overtime-pay', '연장·야간수당', '내 시급으로 가산수당'],
+      ['freelance-tax', '3.3% 세금', '3.3% 떼는 계약이라면']
+    ].map(([sl, t, d]) => `<li><a data-calc="${sl}" href="${url('/' + sl + '/')}"><strong>${t}</strong><span>${d}</span></a></li>`).join('')}</ul>
+    <p class="hint" id="wl-links-note"></p>
+
     <h2 id="backup">기록 백업과 기기 옮기기</h2>
     <ul class="key">
       <li>기록은 <strong>지금 쓰는 기기의 이 브라우저</strong>에만 저장됩니다. 서버로 보내지 않습니다.</li>
@@ -385,14 +397,15 @@ function workLogPage() {
     <p class="wl-msg" id="wl-msg" role="status"></p>
     <p><button type="button" class="btn-ghost" id="wl-wipe">이 기기의 기록 모두 지우기</button></p>
 
-    <h2>홈 화면에 추가해 앱처럼 쓰기</h2>
+    <details class="fold"><summary>홈 화면에 추가해 앱처럼 쓰기</summary>
     <ul>
       <li><strong>아이폰(사파리)</strong>: 아래 공유 버튼 → "홈 화면에 추가"</li>
       <li><strong>안드로이드(크롬)</strong>: 오른쪽 위 메뉴(⋮) → "홈 화면에 추가"</li>
     </ul>
     <p>아이폰 사파리는 오래 방문하지 않은 사이트의 기록을 지울 수 있습니다. 홈 화면에 추가해 두면 기록이 더 오래 유지됩니다.</p>
+    </details>
 
-    <h2>계산 방법</h2>
+    <details class="fold"><summary>계산 방법</summary>
     <ul>
       <li>기본급 = 시급 × 그 달에 기록한 근무시간</li>
       <li>주휴수당 = 한 주(월~일) 근무시간이 15시간 이상이고 결근이 없으면, 근무시간 ÷ 40 × 8시간분 (최대 8시간)</li>
@@ -400,16 +413,19 @@ function workLogPage() {
       <li>연장·야간·휴일 가산수당과 세금·4대보험은 넣지 않았습니다. <a href="${url('/overtime-pay/')}">연장·야간·휴일수당 계산기</a>와 <a href="${url('/pay-check/')}">내 급여 점검</a>을 함께 써 보세요.</li>
       <li>원래 주휴수당은 실제 일한 시간이 아니라 계약한 시간(소정근로시간) 기준입니다. 대타·추가 근무가 많았던 주는 실제와 다를 수 있습니다.</li>
     </ul>
+    </details>
 
-    <h2>문제가 생겼다면</h2>
+    <details class="fold"><summary>문제가 생겼다면</summary>
     <p>기록이 사라졌거나, 백업이 불러와지지 않거나, 계산이 실제 급여와 다르게 나오면 <a href="${url('/contact/')}">문의 페이지</a>로 알려 주세요. 쓰는 기기·브라우저와 어떤 상황이었는지 적어 주시면 확인해서 고치겠습니다. 근무 형태가 특수해서(교대근무, 일급제 등) 맞지 않는 경우도 알려 주시면 반영을 검토하겠습니다.</p>
+    </details>
 
-    <h2>자주 묻는 질문</h2>
+    <details class="fold"><summary>자주 묻는 질문</summary>
     <dl class="faq">
       <div><dt>회원가입이 필요한가요?</dt><dd>필요 없습니다. 기록은 내 기기에만 저장되고 서버로 보내지 않습니다.</dd></div>
       <div><dt>휴대폰에서 기록한 것을 PC에서 볼 수 있나요?</dt><dd>자동으로는 안 됩니다. "링크로 다른 기기에 옮기기"로 만든 링크를 PC에서 열거나, 백업 파일을 저장해 PC에서 불러오면 됩니다.</dd></div>
       <div><dt>결근은 왜 따로 표시하나요?</dt><dd>그 주에 결근이 있으면 주휴수당이 생기지 않기 때문입니다. 원래 쉬는 날은 비워 두고, 일하기로 한 날에 빠졌을 때만 결근으로 표시하세요.</dd></div>
     </dl>
+    </details>
   </article>
 </div>`;
   return layout({ pathName: '/work-log/', title, desc, body,

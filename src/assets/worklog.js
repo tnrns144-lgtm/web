@@ -126,6 +126,26 @@
       var st = !i.any ? '기록 없음' : i.absent ? '결근이 있어 없음' : i.hours < 15 ? '15시간 미만이라 없음' : won(state.wage * i.holidayHours) + (w.mine ? '' : ' (다음 달에 포함)');
       return '<tr><th scope="row">' + range + '</th><td>' + hrs(i.hours) + '</td><td>' + st + '</td></tr>';
     }).join('');
+    // 계산기 연동: 이 달 기록으로 입력값을 채운 링크
+    var recWeeks = mi.weeks.filter(function (w) { return w.info.hours > 0; });
+    var avg = recWeeks.length ? Math.round(recWeeks.reduce(function (t, w) { return t + w.info.hours; }, 0) / recWeeks.length * 2) / 2 : 0;
+    var yr = RATES[y] ? '&year=' + y : '';
+    var q = {
+      'pay-check': 'type=hourly&wage=' + wage + '&hours=' + avg + '&received=',
+      'salary': 'basis=monthly&amount=' + Math.round(total) + '&nontax=0',
+      'weekly-holiday-pay': 'wage=' + wage + '&hours=' + avg,
+      'hourly-wage': 'mode=toMonthly&amount=' + wage + '&hours=' + avg,
+      'overtime-pay': 'wage=' + wage,
+      'freelance-tax': 'mode=fromGross&amount=' + Math.round(total)
+    };
+    var ready = wage > 0 && avg > 0;
+    Array.prototype.forEach.call(document.querySelectorAll('#wl-links a'), function (a) {
+      var base = a.getAttribute('href').split('?')[0];
+      a.setAttribute('href', ready ? base + '?' + q[a.dataset.calc] + yr : base);
+    });
+    $('wl-links-note').textContent = ready
+      ? (m + 1) + '월 기록 기준: 시급 ' + won(wage) + ', 주 평균 ' + hrs(avg) + ' (기록이 있는 ' + recWeeks.length + '주 평균), 예상 급여 ' + won(total)
+      : '달력에 근무시간을 기록하면 그 값으로 계산기가 채워집니다.';
     var g = $('wl-got');
     if (document.activeElement !== g) g.value = got ? got.toLocaleString('ko-KR') : '';
   }
