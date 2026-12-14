@@ -42,8 +42,32 @@
     });
     paging(true);
   }
+  // 급여·퇴직 계산기 전체 목록: 기본은 접어 두고 '전체 보기'로 펼친다
+  var more = document.getElementById('more-calcs'), moreBtn = document.getElementById('more-btn'), topSec = document.getElementById('top');
+  var opened = false, openText = moreBtn ? moreBtn.textContent : '';
+  function setMore(open) {
+    if (!more) return;
+    more.hidden = !open;
+    moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    moreBtn.textContent = open ? '접기' : openText;
+  }
+  function openForHash() {
+    var id = location.hash.slice(1);
+    if (id !== 'pay' && id !== 'leave') return;
+    opened = true; setMore(true);
+    var el = document.getElementById(id); if (el) el.scrollIntoView();
+  }
+  if (more) {
+    setMore(false);
+    moreBtn.addEventListener('click', function () { opened = !opened; setMore(opened); });
+    window.addEventListener('hashchange', openForHash);
+    openForHash();
+  }
+
   q.addEventListener('input', function () {
     var words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    // 검색 중에는 전체 목록에서 찾고, 겹치는 '많이 찾는 계산기'는 숨긴다
+    if (more) { setMore(words.length > 0 || opened); }
     var shown = 0;
     items.forEach(function (li) {
       var ok = words.every(function (w) { return li.dataset.k.indexOf(w) !== -1; });
@@ -51,6 +75,7 @@
       if (ok) shown++;
     });
     cats.forEach(function (c) { c.hidden = !c.querySelector('li:not([hidden])'); });
+    if (topSec && words.length > 0) topSec.hidden = true;
     none.hidden = shown > 0;
     paging(words.length === 0);
   });

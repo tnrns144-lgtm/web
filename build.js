@@ -310,7 +310,16 @@ function homePage() {
       ['pay-table', '알바를 구할 때', '근무시간별 월급 한눈에'],
       ['salary-compare', '연봉 협상·이직할 때', '오르면 실수령액이 얼마나 느는지']
     ].map(([s, t, d]) => `<li data-k="${esc(t + ' ' + d)}"><a href="${url('/' + s + '/')}"><strong>${esc(t)}</strong><span>${esc(d)}</span></a></li>`).join('')}</ul></section>
+    <section class="cat" id="top">
+      <div class="cat-head"><h2>많이 찾는 계산기</h2><p>가장 자주 쓰는 여섯 가지</p></div>
+      <ul class="link-list">
+        ${['salary', 'weekly-holiday-pay', 'severance', 'unemployment-benefit', 'hourly-wage', 'annual-leave'].map((sl) => calculators.find((c) => c.slug === sl)).map((c) => `<li data-k="${esc((c.name + ' ' + c.short + ' ' + c.intro).toLowerCase())}"><a href="${url('/' + c.slug + '/')}"><strong>${esc(c.name)}</strong><span>${esc(c.intro)}</span></a></li>`).join('\n        ')}
+      </ul>
+      <p class="more-btn-row"><button type="button" class="more-btn" id="more-btn" aria-expanded="false" aria-controls="more-calcs">급여·퇴직 계산기 전체 보기 (${calculators.filter((c) => c.cat === 'pay' || c.cat === 'leave').length}개)</button></p>
+    </section>
+    <div id="more-calcs" class="more-calcs">
     ${sections.slice(0, 2).join('\n')}
+    </div>
     ${guides.length ? `<section class="cat" id="guide"><div class="cat-head"><h2>읽을거리</h2><p>헷갈리는 제도를 조건과 숫자로 정리한 글</p></div><ul class="read-list">${guides.map((g) => `<li data-k="${esc((g.title + ' ' + g.short + ' ' + g.intro).toLowerCase())}"><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul></section>` : ''}
     <p class="more-head">급여 말고도 자주 쓰는 계산</p>
     ${sections.slice(2).join('\n')}

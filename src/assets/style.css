@@ -351,3 +351,9 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .pager button.is-on { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; }
 .pager button:disabled { color: #b9b5ab; cursor: default; }
 .wl-tax { margin-top: 18px; }
+.more-btn-row { margin: 14px 0 0; text-align: center; }
+.more-btn { min-height: 44px; padding: 0 22px; border-radius: 999px; border: 1.5px solid var(--blue-deep); background: var(--paper); color: var(--blue-deep); font: inherit; font-weight: 700; cursor: pointer; }
+.more-btn:hover { background: var(--blue-wash); }
+.sit-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .sit-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 440px) { .sit-list { grid-template-columns: 1fr; } }
