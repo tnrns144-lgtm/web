@@ -96,7 +96,7 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     config.ga4 ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(config.ga4)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(config.ga4)}');</script>` : ''
   ].filter(Boolean).join('\n');
 
-  const nav = categories.slice(0, 2).map((c) => `<a href="${url('/#' + c.id)}">${esc(c.name)}</a>`).join('') + `<a href="${url('/#guide')}">읽을거리</a><a href="${url('/#finance')}">생활 계산</a>`;
+  const nav = `<a href="${url('/#pay')}">급여<span class="nav-wide">·세금</span></a><a href="${url('/#leave')}">퇴직<span class="nav-wide">·휴가</span></a><a href="${url('/#guide')}">읽을거리</a><a class="nav-wide" href="${url('/#finance')}">생활 계산</a>`;
   const footCols = categories.map((c) => `<div><p class="foot-h">${esc(c.name)}</p><ul>${calculators.filter((k) => k.cat === c.id).map((k) => `<li><a href="${url('/' + k.slug + '/')}">${esc(k.name)}</a></li>`).join('')}</ul></div>`).join('');
 
   return `<!doctype html>
