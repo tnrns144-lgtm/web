@@ -324,3 +324,11 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .prose .fold summary::after { content: "+"; font-size: 22px; font-weight: 400; color: var(--muted); }
 .prose .fold[open] summary::after { content: "−"; }
 .prose .fold > :last-child { margin-bottom: 18px; }
+.mini-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 0 0 12px; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+.mini-cal b { font-weight: 700; color: var(--muted); padding-bottom: 2px; }
+.mini-cal span { padding: 4px 0; border-radius: 6px; background: var(--desk); color: var(--muted); }
+.mini-cal span.on { background: var(--blue-wash); color: var(--blue-deep); font-weight: 700; box-shadow: inset 0 -3px 0 var(--blue); }
+.wl-promo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 22px 0; padding: 14px 18px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--blue); font-size: 15px; }
+.wl-promo span { flex: 1 1 300px; color: var(--muted); }
+.wl-promo strong { color: var(--ink); }
+.wl-promo a { flex: none; font-weight: 700; color: var(--blue-deep); text-underline-offset: 3px; }

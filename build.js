@@ -176,6 +176,8 @@ function field(f) {
 }
 
 // ── 계산기 페이지 ──
+const WL_PROMO = `<p class="wl-promo"><span><strong>매달 다시 계산하지 마세요.</strong> 근무 기록장에 일한 날을 찍어 두면 주휴수당과 월급이 자동으로 계산됩니다. 가입·설치 없이 씁니다.</span><a href="${url('/work-log/')}">근무 기록장 열기 →</a></p>`;
+
 function calcPage(c) {
   const cat = catOf(c.cat);
   const pathName = `/${c.slug}/`;
@@ -203,6 +205,7 @@ function calcPage(c) {
     </section>
   </div>
   <div id="r-table"></div>
+  ${['pay', 'leave'].includes(c.cat) ? WL_PROMO : ''}
   ${adSlot('calcMiddle')}
 
   <article class="prose">
@@ -238,7 +241,22 @@ function calcPage(c) {
 // ── 홈 ──
 function homePage() {
   const popular = ['salary', 'weekly-holiday-pay', 'severance', 'unemployment-benefit', 'overtime-pay', 'freelance-tax'].map((s) => calculators.find((c) => c.slug === s));
-  const sample = CALC.salary({ year: 'auto', basis: 'annual', amount: 40000000, severance: 'separate', nontax: 200000, family: 1, kids: 0 });
+  // 첫 화면 예시: 이번 달 평일마다 4시간 일한 경우
+  const demo = (() => {
+    const now = new Date(TODAY), y = now.getFullYear(), m = now.getMonth();
+    const wage = (CALC_RATES[y] || CALC_RATES[2027]).minWage, last = new Date(y, m + 1, 0).getDate();
+    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    let cells = ['월', '화', '수', '목', '금', '토', '일'].map((d) => `<b>${d}</b>`).join('') + '<i></i>'.repeat(lead), days = 0, sundays = 0;
+    for (let d = 1; d <= last; d++) {
+      const dow = new Date(y, m, d).getDay(), work = dow >= 1 && dow <= 5;
+      if (work) days++; if (dow === 0) sundays++;
+      cells += `<span${work ? ' class="on"' : ''}>${d}</span>`;
+    }
+    const w = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
+    const base = wage * days * 4, hol = wage * sundays * 4;
+    return { label: '하루 4시간 · 주 5일', month: `${y}년 ${m + 1}월`, cells, total: w(base + hol),
+      rows: [['근무시간', `${days * 4}시간`], [`시급`, w(wage)], ['기본급', w(base)], ['주휴수당', w(hol)]] };
+  })();
   const sections = categories.map((cat, i) => i >= 2 ? `
   <section class="cat cat-mini" id="${cat.id}">
     <h2>${esc(cat.name)}</h2>
@@ -258,22 +276,23 @@ function homePage() {
   <div class="wrap hero-in">
     <div class="hero-text">
       <h1>일한 만큼 받고 있는지<br>숫자로 확인하세요.</h1>
-      <p class="lead">월급 실수령액, 주휴수당, 퇴직금, 실업급여를 2026·2027년 기준으로 계산합니다. 무엇을 더하고 뺐는지 영수증처럼 한 줄씩 보여드립니다.</p>
-      <div class="cta-row"><a class="check-cta" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>시급·근무시간·받은 돈만 넣으면 덜 받은 돈이 있는지 확인</small></span><i aria-hidden="true">→</i></a><a class="check-cta is-line" href="${url('/work-log/')}"><span><b>근무 기록장</b><small>일한 날을 찍으면 주휴수당·월급 자동 계산</small></span><i aria-hidden="true">→</i></a></div>
+      <p class="lead">일한 날을 기록하면 주휴수당과 월급이 자동으로 계산됩니다. 가입·설치 없이 바로 쓰고, 실수령액·퇴직금·실업급여 계산기도 함께 있습니다.</p>
+      <div class="cta-row"><a class="check-cta" href="${url('/work-log/')}"><span><b>근무 기록장 쓰기</b><small>일한 날을 찍으면 주휴수당·월급 자동 계산</small></span><i aria-hidden="true">→</i></a><a class="check-cta is-line" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>덜 받은 돈이 있는지 바로 확인</small></span><i aria-hidden="true">→</i></a></div>
       <form class="search" role="search" onsubmit="return false">
         <label class="sr" for="q">계산기 검색</label>
         <input id="q" type="search" placeholder="계산기 검색 (주휴수당, 퇴직금, 연차)" autocomplete="off">
       </form>
       <p class="chips"><span class="sr">많이 찾는 계산기</span>${popular.map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short)}</a>`).join('')}</p>
     </div>
-    <a class="hero-receipt" href="${url('/salary/')}" aria-label="연봉 실수령액 계산기 예시: 연봉 4,000만 원. 내 연봉으로 계산하기">
+    <a class="hero-receipt" href="${url('/work-log/')}" aria-label="근무 기록장 예시: ${demo.label}, 예상 급여 ${demo.total}. 내 근무 기록하기">
       <div class="receipt-paper">
-        <div class="r-top"><span>급여명세서 예시</span><span>연봉 4,000만 원</span></div>
+        <div class="r-top"><span>근무 기록장 예시</span><span>${demo.label}</span></div>
         <span class="stamp" aria-hidden="true">일한<br>만큼</span>
-        <p class="r-name">연봉 실수령액</p>
-        <dl class="r-rows">${sample.rows.slice(0, 7).map((r) => `<div class="r-row${r.k ? ' is-' + r.k : ''}"><dt>${esc(r.l)}</dt><dd>${esc(r.v)}</dd></div>`).join('')}</dl>
-        <div class="r-total"><span class="r-total-label">${esc(sample.head.label)}</span><strong class="r-total-value">${esc(sample.head.value)}</strong></div>
-        <p class="hero-receipt-cta">내 연봉으로 계산하기</p>
+        <p class="r-name">${demo.month}</p>
+        <div class="mini-cal" aria-hidden="true">${demo.cells}</div>
+        <dl class="r-rows">${demo.rows.map(([l, v]) => `<div class="r-row"><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
+        <div class="r-total"><span class="r-total-label">이번 달 예상 급여</span><strong class="r-total-value">${demo.total}</strong></div>
+        <p class="hero-receipt-cta">내 근무 기록하기</p>
       </div>
       <span class="memo" aria-hidden="true">2027년 최저시급<b>${CALC_RATES[2027].minWage.toLocaleString('ko-KR')}원</b></span>
     </a>
@@ -314,6 +333,7 @@ function infoPage(p) {
   <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>${esc(p.title)}</span></nav>
   <h1>${esc(p.title)}</h1>
   <article class="prose">${p.html(ctx).trim()}</article>
+  ${p.guide || /^pay-table/.test(p.slug) ? WL_PROMO : ''}
   ${p.guide ? `${adSlot('calcMiddle')}<section class="related"><h2>다른 글</h2><ul class="read-list">${guides.filter((g) => g.slug !== p.slug).map((g) => `<li><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul><p class="related-calcs">계산기 바로가기 ${calculators.filter((c) => c.cat === 'pay' || c.cat === 'leave').map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short || c.name)}</a>`).join('')}</p></section>` : ''}
 </div>`;
   return layout({ pathName: `/${p.slug}/`, title: p.title, desc: p.desc, body });
