@@ -179,7 +179,8 @@ test('내 급여 점검', () => {
   const f = CALC['pay-check'];
   // 시급 10,320 × 주 20시간, 주휴 빠짐 → 차이가 주휴수당
   const a = f({ year: 2026, type: 'hourly', wage: 10320, hours: 20, size: '5plus', received: Math.round(10320 * 20 * 365 / 7 / 12) });
-  assert.ok(Math.abs(n(a.head.value) - 10320 * 4 * 365 / 7 / 12) < 20);
+  assert.strictEqual(n(a.head.value), 10320 * 105 - Math.round(10320 * 20 * 365 / 7 / 12)); // 월 105시간 기준
+  assert.strictEqual(n(f({ year: 2027, type: 'hourly', wage: 10700, hours: 40, size: '5plus' }).head.value), 2236300);
   assert.ok(a.note.includes('주휴수당'));
   // 월급제 최저임금 정확히 → 차이 없음
   const b = f({ year: 2027, type: 'monthly', monthly: 2236300, hours: 40, size: '5plus', received: 2236300 });

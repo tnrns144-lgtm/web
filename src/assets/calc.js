@@ -216,11 +216,11 @@
     if (pay <= 0 || h <= 0) return { empty: (monthly ? '월급' : '시급') + '과 1주 근로시간을 입력해 주세요.' };
     var R = rateOf(v.year), min = R.r.minWage, W = 365 / 7 / 12;
     var small = v.size === 'under5';
-    var hh = holidayHours(h), paidH = (h + hh) * W;
+    var hh = holidayHours(h), paidH = Math.ceil((h + hh) * W);
     var myRate = monthly ? pay / paidH : pay;
     var rate = Math.max(myRate, min), under = myRate < min;
     var base = monthly ? rate * paidH : rate * h * W;
-    var hol = monthly ? 0 : rate * hh * W;
+    var hol = monthly ? 0 : rate * paidH - base;
     var ot = num(v.ot), night = num(v.night), hd = num(v.holiday);
     var otPay = rate * ot * (small ? 1 : 1.5);
     var nightPay = small ? 0 : rate * night * 0.5;
@@ -228,7 +228,7 @@
     var expected = floor10(base + hol + otPay + nightPay + hdPay);
     var got = num(v.received);
     var rows = [
-      { l: monthly ? '통상시급 (월급 ÷ ' + fix(paidH, 0) + '시간)' : '내 시급', v: won(myRate) },
+      { l: monthly ? '통상시급 (월급 ÷ ' + paidH + '시간)' : '내 시급', v: won(myRate) },
       { l: R.year + '년 최저시급', v: won(min) },
       { l: monthly ? '기본급 (주휴수당 포함)' : '기본급 (근로시간분)', v: won(base), k: 'sep' }
     ];
@@ -251,7 +251,7 @@
         ['퇴직금', h >= 15 ? '1년 이상이면 대상' : '대상 아님', h >= 15 ? '사업장 규모와 상관없이 1년 이상 일하면 받습니다.' : '1주 15시간 미만이면 발생하지 않습니다.']
       ]
     };
-    var tail = ' 입력하신 내용 기준 추정이며, 한 달을 4.345주로 계산해 실제 달과 조금 다를 수 있습니다.';
+    var tail = ' 입력하신 내용 기준 추정이며, 한 달 평균으로 계산해 실제 달과 조금 다를 수 있습니다.';
     if (got <= 0) {
       return { head: { label: '받아야 할 세전 급여 (월)', value: won(expected) }, rows: rows, table: table,
         note: '실제 받은 세전 급여를 입력하면 덜 받은 금액이 있는지 비교해 드립니다.' + tail };

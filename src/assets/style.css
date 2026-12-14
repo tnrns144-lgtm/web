@@ -260,3 +260,6 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
   body { background: #fff; }
   .receipt { position: static; filter: none; }
 }
+.prose .hours-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.prose .hours-links a { display: inline-block; padding: 7px 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--blue-deep); text-decoration: none; font-weight: 600; font-size: 15px; }
+.prose .hours-links a:hover { border-color: var(--blue); background: var(--blue-wash); }
