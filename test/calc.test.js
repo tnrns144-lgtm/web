@@ -237,3 +237,19 @@ test('간이세액표 원문 값과 일치 (월급여·가족 수별 표본)', (
   assert.strictEqual(simpleTax(4000000, 3, 1, RATES[2026]), 109590 - 20830);
   assert.strictEqual(simpleTax(4000000, 4, 2, RATES[2026]), 91670 - 45830);
 });
+
+test('2027년 예상 실수령액: 연도별 계산과 같고, 인상률을 반영한다', () => {
+  const o = { basis: 'monthly', amount: 3000000, raise: 0, nontax: 200000, family: 1, kids: 0 };
+  const n = (s) => Number(String(s).replace(/[^0-9-]/g, ''));
+  const a = netPay({ year: 2026, monthly: 3000000, nontax: 200000, family: 1, kids: 0 });
+  const b = netPay({ year: 2027, monthly: 3000000, nontax: 200000, family: 1, kids: 0 });
+  const r = CALC['salary-2027'](o);
+  assert.strictEqual(n(r.head.value), b.net);
+  assert.strictEqual(n(r.rows[0].v), a.net);
+  assert.ok(b.net < a.net);
+  const up = CALC['salary-2027']({ ...o, raise: 5 });
+  assert.strictEqual(n(up.head.value), netPay({ year: 2027, monthly: 3150000, nontax: 200000, family: 1, kids: 0 }).net);
+  assert.strictEqual(n(CALC['salary-2027']({ ...o, basis: 'annual', amount: 36000000 }).head.value), b.net);
+  assert.ok(CALC['salary-2027']({ ...o, raise: 999 }).error);
+  assert.ok(CALC['salary-2027']({ ...o, amount: 0 }).empty);
+});

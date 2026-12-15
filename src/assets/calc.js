@@ -141,6 +141,35 @@
     };
   };
 
+  CALC['salary-2027'] = function (v) {
+    var amount = num(v.amount), raise = num(v.raise);
+    if (amount <= 0) return { empty: '2026년 급여를 입력하면 2027년 예상 실수령액이 나옵니다.' };
+    if (raise < -50 || raise > 200) return { error: '인상률은 -50%에서 200% 사이로 입력해 주세요.' };
+    var m26 = v.basis === 'annual' ? amount / 12 : amount, m27 = Math.round(m26 * (1 + raise / 100));
+    var o = function (y, m) { return netPay({ year: y, monthly: m, nontax: v.nontax, family: v.family, kids: v.kids }); };
+    var a = o(2026, m26), b = o(2027, m27), same = o(2027, m26);
+    var sign = function (n) { return (n > 0 ? '+' : n < 0 ? '-' : '') + won(Math.abs(n)); };
+    var rows = [
+      { l: '2026년 월 실수령액', v: won(a.net) },
+      { l: '2027년 월 실수령액', v: won(b.net) },
+      { l: '월 실수령액 차이', v: sign(b.net - a.net), k: 'sep' },
+      { l: '연 실수령액 차이', v: sign((b.net - a.net) * 12) }
+    ];
+    if (raise !== 0) rows.push({ l: '2027년 월 급여 (세전)', v: won(m27) }, { l: '급여가 그대로였다면', v: won(same.net) });
+    rows.push(
+      { l: '국민연금', v: won(a.pension) + ' → ' + won(b.pension), k: 'sep' },
+      { l: '건강보험', v: won(a.health) + ' → ' + won(b.health) },
+      { l: '장기요양보험', v: won(a.care) + ' → ' + won(b.care) },
+      { l: '고용보험', v: won(a.emp) + ' → ' + won(b.emp) },
+      { l: '소득세·지방소득세', v: won(a.tax + a.local) + ' → ' + won(b.tax + b.local) }
+    );
+    return {
+      head: { label: '2027년 월 예상 실수령액', value: won(b.net) },
+      rows: rows,
+      note: (raise === 0 ? '급여가 같아도 국민연금(4.75%→5.0%)과 장기요양보험(13.14%→13.90%)이 올라 월 ' + won(a.net - b.net) + ' 줄어듭니다. ' : '') + '소득세는 근로소득 간이세액표(2026년 3월 시행) 금액을 적용했습니다. 2027년에 표가 바뀌면 달라질 수 있습니다.'
+    };
+  };
+
   CALC['severance'] = function (v) {
     var s = pd(v.start), e = pd(v.end), pay = num(v.pay3);
     if (!s || !e) return { empty: '입사일과 퇴사일을 입력해 주세요.' };
