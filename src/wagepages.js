@@ -120,7 +120,7 @@ ${near.map((x) => { const y = netM(calc, YEAR, x); return `<tr><th scope="row">$
 <p>${SAL.LIST.includes(m * 12) ? `연봉으로는 ${w(m * 12)}만 원입니다. <a href="${url('/' + SAL.slugOf(m * 12) + '/')}">연봉 ${SAL.nameOf(m * 12)} 원 실수령액</a>에서 퇴직금 포함 여부에 따른 차이도 볼 수 있습니다. ` : ''}전체 구간은 <a href="${url('/salary-table/')}">연봉 실수령액표</a>를 확인하세요.</p>
 ${faqHtml(monFaq(m, calc))}
 <ul class="hours-links">${MONTHS.map((x) => x === m ? '' : `<li><a href="${url('/' + monSlug(x) + '/')}">월급 ${x}만</a></li>`).join('')}</ul>
-<p class="note">4대보험 요율과 근로소득 간이세액표 산식으로 계산한 추정치입니다. 실제 급여명세서와 몇천 원 차이가 날 수 있습니다.</p>`;
+<p class="note">4대보험 요율과 근로소득 간이세액표(2026년 3월 시행) 금액을 적용했습니다. 보험료 신고 기준이나 원천징수 비율(80%·120%) 선택에 따라 실제 급여명세서와 다를 수 있습니다.</p>`;
   };
 }
 
