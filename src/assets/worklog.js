@@ -38,7 +38,7 @@
     Object.keys(raw.hol || {}).forEach(function (k) { if (typeof out.days[k] === 'number') out.hol[k] = 1; });
     Object.keys(raw.night || {}).forEach(function (k) { var n = Number(raw.night[k]); if (typeof out.days[k] === 'number' && n > 0) out.night[k] = Math.min(n, out.days[k] + (Number((raw.ot || {})[k]) || 0)); });
     Object.keys(raw.ot || {}).forEach(function (k) { var n = Number(raw.ot[k]); if (typeof out.days[k] === 'number' && n > 0 && n <= 24) out.ot[k] = n; });
-    if (raw.tax === 'f33' || raw.tax === 'none') out.tax = raw.tax;
+    if (raw.tax === 'f33' || raw.tax === 'none' || raw.tax === 'emp') out.tax = raw.tax;
     return out;
   }
   var storageOk = true;
@@ -131,11 +131,12 @@
       (ngPay > 0 ? row('야간근로 가산 (' + hrs(mi.night) + ')', won(ngPay)) : '');
     // 세후 추정: 4대보험 가입 / 3.3% / 떼지 않음
     var net = total, taxRows = '';
-    if (state.tax === 'ins' && window.CALC_NET && total > 0) {
+    if ((state.tax === 'ins' || state.tax === 'emp') && window.CALC_NET && total > 0) {
       var np = window.CALC_NET({ year: RATES[y] ? y : 'auto', monthly: total, nontax: 0, family: 1, kids: 0 });
-      var ins = np.pension + np.health + np.care + np.emp, tx = np.tax + np.local;
+      var tx = np.tax + np.local, ins = state.tax === 'ins' ? np.pension + np.health + np.care + np.emp : np.emp;
       net = total - ins - tx;
-      taxRows = row('4대보험', '-' + won(ins), 'minus') + row('소득세·지방소득세', (tx > 0 ? '-' : '') + won(tx), 'minus');
+      taxRows = (state.tax === 'ins' ? row('국민연금', '-' + won(np.pension), 'minus') + row('건강·장기요양보험', '-' + won(np.health + np.care), 'minus') : '') +
+        row('고용보험', '-' + won(np.emp), 'minus') + row('소득세·지방소득세', (tx > 0 ? '-' : '') + won(tx), 'minus');
     } else if (state.tax === 'f33') {
       var t33 = Math.floor(total * 0.03 / 10) * 10, l33 = Math.floor(t33 * 0.1 / 10) * 10;
       net = total - t33 - l33;
@@ -151,7 +152,8 @@
       else { label = '예상과 차이'; value = '거의 없음'; }
     }
     if (wage > 0 && wage < min) note += '시급이 ' + y + '년 최저시급(' + won(min) + ')보다 낮습니다. ';
-    if (state.tax === 'ins') note += '4대보험과 소득세는 부양가족 1명 기준 추정치입니다. ' + (mi.hours > 0 && mi.hours < 60 ? '월 60시간 미만이면 보통 4대보험에 가입하지 않으니 "떼지 않음"도 확인해 보세요. ' : '');
+    if (state.tax === 'ins') note += '4대보험과 소득세는 부양가족 1명 기준 추정치입니다. 실제로는 신고한 월급 기준으로 떼거나 지원금(두루누리)으로 덜 뗄 수 있습니다. ' + (mi.hours > 0 && mi.hours < 60 ? '월 60시간 미만이면 보통 국민연금·건강보험에 가입하지 않으니 "고용보험만"이나 "떼지 않음"도 확인해 보세요. ' : '');
+    if (state.tax === 'emp') note += '고용보험(0.9%)과 소득세만 뺀 추정치입니다. 국민연금·건강보험에 가입하지 않은 경우에 맞습니다. ';
     note += '휴일·야간·연장 수당은 체크한 날만 반영합니다.';
     $('wl-r-body').innerHTML = mi.workDays === 0 && mi.holidayHours === 0
       ? '<p class="r-empty">달력에서 날짜를 눌러 근무시간을 기록해 보세요.</p>'

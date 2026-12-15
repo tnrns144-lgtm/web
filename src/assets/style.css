@@ -383,3 +383,5 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
   .foot-bottom { align-items: center; }
   .num-table a, .crumb a { display: inline-block; padding: 6px 0; }
 }
+.wl-tax .seg span { white-space: nowrap; }
+@media (max-width: 560px) { .wl-tax .seg { display: grid; grid-template-columns: 1fr 1fr; } }
