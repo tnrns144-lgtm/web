@@ -265,7 +265,7 @@ function homePage() {
     <div class="hero-text">
       <h1>일한 만큼 받고 있는지<br>숫자로 확인하세요.</h1>
       <p class="lead">일한 날을 기록하면 주휴수당과 월급이 자동으로 계산됩니다. 가입·설치 없이 바로 쓰고, 실수령액·퇴직금·실업급여 계산기도 함께 있습니다.</p>
-      <div class="cta-row"><a class="check-cta" href="${url('/work-log/')}"><span><b>알바 달력 쓰기</b><small>일한 날을 찍으면 주휴수당·월급 자동 계산</small></span><i aria-hidden="true">→</i></a><a class="check-cta is-line" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>덜 받은 돈이 있는지 바로 확인</small></span><i aria-hidden="true">→</i></a></div>
+      <div class="cta-row"><a class="check-cta" href="${url('/work-log/')}"><span><b>알바 달력 쓰기</b><small>찍으면 주휴수당·월급 자동 계산</small></span><i aria-hidden="true">→</i></a><a class="check-cta is-line" href="${url('/pay-check/')}"><span><b>내 급여 점검하기</b><small>덜 받은 돈이 있는지 바로 확인</small></span><i aria-hidden="true">→</i></a></div>
       <form class="search" role="search" onsubmit="return false">
         <label class="sr" for="q">계산기 검색</label>
         <input id="q" type="search" placeholder="계산기 검색 (주휴수당, 퇴직금, 연차)" autocomplete="off">
@@ -282,7 +282,7 @@ function homePage() {
         <div class="r-total"><span class="r-total-label">이번 달 예상 급여</span><strong class="r-total-value" id="demo-total">${demo.total}</strong></div>
         <p class="hero-receipt-cta">내 근무 기록하기</p>
       </div>
-      <span class="memo" aria-hidden="true">2027년 최저시급<b>${CALC_RATES[2027].minWage.toLocaleString('ko-KR')}원</b></span>
+      <span class="memo" id="demo-memo" aria-hidden="true">${demo.memo[0]}<b>${demo.memo[1]}</b></span>
     </a>
   </div>
 </div>
@@ -374,9 +374,9 @@ function workLogPage() {
         <p class="wl-quick"><span class="sr">빠른 입력</span>${[4, 5, 6, 8].map((h) => `<button type="button" data-quick="${h}">${h}시간</button>`).join('')}<button type="button" id="wl-absent">결근</button><button type="button" id="wl-clear">지우기</button></p>
         <label class="wl-check"><input type="checkbox" id="wl-holwork"><span>휴일근로 수당 적용 (1.5배)</span></label>
         <p class="hint" id="wl-holhint"></p>
-        <label class="wl-check"><input type="checkbox" id="wl-otwork"><span>연장근로 수당 적용 (추가로 일한 시간, 1.5배)</span></label>
+        <label class="wl-check"><input type="checkbox" id="wl-otwork"><span>연장근로 수당 적용 (1.5배)</span></label>
         <div class="wl-night" id="wl-otbox" hidden><div class="input"><label class="sr" for="wl-othours">추가로 일한 시간</label><input id="wl-othours" type="number" inputmode="decimal" enterkeyhint="done" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">위 근무시간과 별도로 더 일한 시간</p></div>
-        <label class="wl-check"><input type="checkbox" id="wl-nightwork"><span>야간근로 수당 적용 (밤 10시~오전 6시, 0.5배 가산)</span></label>
+        <label class="wl-check"><input type="checkbox" id="wl-nightwork"><span>야간근로 수당 적용 (0.5배 가산)</span></label>
         <div class="wl-night" id="wl-nightbox" hidden><div class="input"><label class="sr" for="wl-nighthours">야간에 일한 시간</label><input id="wl-nighthours" type="number" inputmode="decimal" enterkeyhint="done" min="0" max="24" step="0.5" placeholder="0"><span class="unit">시간</span></div><p class="hint">이날 일한 시간(연장 포함) 중 밤 10시~오전 6시에 해당하는 시간</p></div>
       </div>
     </div>
@@ -397,7 +397,7 @@ function workLogPage() {
 
   <article class="prose">
     <h2>주별 근무시간과 주휴수당</h2>
-    <table><thead><tr><th>주 (일~토)</th><th>근무시간</th><th>주휴수당</th></tr></thead><tbody id="wl-weeks"></tbody></table>
+    <table class="wl-week-table"><thead><tr><th>주 (일~토)</th><th>근무시간</th><th>주휴수당</th></tr></thead><tbody id="wl-weeks"></tbody></table>
 
     <h2 id="connect">이 기록으로 바로 계산하기</h2>
     <p>기록한 시급과 근무시간이 계산기에 자동으로 채워집니다.</p>

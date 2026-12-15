@@ -95,9 +95,10 @@
     for (var d = weekStart(first); d <= last || d.getDay() !== 0; d = addDays(d, 1)) {
       var k = iso(d), v = state.days[k], out = d.getMonth() !== m, hn = HOL[k], hwk = typeof v === 'number' && state.hol[k], ngt = typeof v === 'number' && state.night[k], otk = typeof v === 'number' && state.ot[k];
       var cls = 'wl-day' + (out ? ' is-out' : '') + (k === selected ? ' is-sel' : '') + (k === iso(today) ? ' is-today' : '') + (v === 'x' ? ' is-absent' : v ? ' is-work' : '') + (hn || d.getDay() === 0 ? ' is-red' : d.getDay() === 6 ? ' is-sat' : '') + (hwk ? ' is-holwork' : '');
-      var badge = v === 'x' ? '결근' : v ? (Math.round(v * 100) / 100) + (otk ? '+' + (Math.round(otk * 100) / 100) : '') + 'h' + (hwk ? ' 휴' : '') + (ngt ? ' 야' : '') : '';
+      var badge = v === 'x' ? '결근' : v ? (Math.round(v * 100) / 100) + (otk ? '+' + (Math.round(otk * 100) / 100) : '') + 'h' : '';
+      var flags = (hwk ? '휴' : '') + (hwk && ngt ? '·' : '') + (ngt ? '야' : '');
       var label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일' + (hn ? ', ' + hn : '') + (v === 'x' ? ', 결근' : v ? ', ' + hrs(v) + ' 근무' + (hwk ? ', 휴일근로' : '') + (ngt ? ', 야간 ' + hrs(ngt) : '') + (otk ? ', 연장 ' + hrs(otk) : '') : ', 기록 없음');
-      html += '<button type="button" class="' + cls + '" data-day="' + k + '" aria-label="' + label + '"' + (k === selected ? ' aria-pressed="true"' : '') + '><span class="wl-num">' + d.getDate() + '</span>' + (hn ? '<span class="wl-hname">' + hn + '</span>' : '') + '<span class="wl-badge">' + badge + '</span></button>';
+      html += '<button type="button" class="' + cls + '" data-day="' + k + '" aria-label="' + label + '"' + (k === selected ? ' aria-pressed="true"' : '') + '><span class="wl-num">' + d.getDate() + '</span>' + (hn ? '<span class="wl-hname">' + hn + '</span>' : '') + '<span class="wl-badge">' + badge + '</span>' + (flags ? '<span class="wl-flags">' + flags + '</span>' : '') + '</button>';
     }
     $('wl-grid').innerHTML = html;
   }
@@ -133,6 +134,9 @@
     var net = total, taxRows = '';
     if ((state.tax === 'ins' || state.tax === 'emp') && window.CALC_NET && total > 0) {
       var np = window.CALC_NET({ year: RATES[y] ? y : 'auto', monthly: total, nontax: 0, family: 1, kids: 0 });
+      // 며칠만 기록한 달에 국민연금 최저 기준(하한)이 그대로 빠져 어색하지 않게, 기록한 급여에 비례해 계산한다
+      var rr = RATES[y] || RATES[np.year];
+      if (rr && rr.pension) np.pension = Math.min(np.pension, Math.floor(total * rr.pension / 10) * 10);
       var tx = np.tax + np.local, ins = state.tax === 'ins' ? np.pension + np.health + np.care + np.emp : np.emp;
       net = total - ins - tx;
       taxRows = (state.tax === 'ins' ? row('국민연금', '-' + won(np.pension), 'minus') + row('건강·장기요양보험', '-' + won(np.health + np.care), 'minus') : '') +

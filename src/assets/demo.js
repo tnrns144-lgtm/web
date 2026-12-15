@@ -19,7 +19,7 @@
     }
     var w = function (n) { return Math.round(n).toLocaleString('ko-KR') + '원'; };
     var base = wage * days * 4, hol = wage * holH;
-    return { month: y + '년 ' + (m + 1) + '월', cells: cells, total: w(base + hol),
+    return { memo: [y + '년 최저시급', w(wage)], month: y + '년 ' + (m + 1) + '월', cells: cells, total: w(base + hol),
       rows: [['근무시간', days * 4 + '시간'], ['시급', w(wage)], ['기본급', w(base)], ['주휴수당', w(hol)]] };
   };
 });

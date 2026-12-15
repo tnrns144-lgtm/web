@@ -91,6 +91,7 @@
     document.getElementById('demo-cal').innerHTML = d.cells;
     document.getElementById('demo-rows').innerHTML = d.rows.map(function (r) { return '<div class="r-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
     document.getElementById('demo-total').textContent = d.total;
+    var memo = document.getElementById('demo-memo'); if (memo) memo.innerHTML = d.memo[0] + '<b>' + d.memo[1] + '</b>';
     el.setAttribute('aria-label', '알바 달력 예시: 하루 4시간 · 주 5일, 예상 급여 ' + d.total + '. 내 근무 기록하기');
   } catch (e) {}
 })();

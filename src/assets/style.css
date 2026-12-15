@@ -382,8 +382,22 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
   .foot ul a, .foot-bottom a { display: inline-block; padding: 8px 0; }
   .foot-bottom { align-items: center; }
   .num-table a, .crumb a { display: inline-block; padding: 6px 0; }
+  .crumb { align-items: center; }
 }
 .wl-tax .seg span { white-space: nowrap; }
 @media (max-width: 560px) { .wl-tax .seg { display: grid; grid-template-columns: 1fr 1fr; } }
 .mini-cal b.sun { color: #c8372d; }
 .mini-cal b.sat { color: #2f63b5; }
+
+/* 어색한 부분 정리 */
+.wl-flags { font-size: 10.5px; font-weight: 700; line-height: 1.1; color: #c8372d; white-space: nowrap; }
+.wl-day.is-work .wl-hname, .wl-day.is-absent .wl-hname { display: none; }
+.wl-week-table { width: 100%; }
+.search input { max-width: 700px; }
+@media (min-width: 1000px) { .chips { gap: 6px; flex-wrap: nowrap; } .chips a { padding: 7px 12px; white-space: nowrap; } }
+@media (max-width: 560px) {
+  .wl-quick { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .wl-quick button { padding: 0 4px; }
+  .wl-actions { display: grid; grid-template-columns: 1fr; }
+  .wl-actions .wl-btn { width: 100%; }
+}
