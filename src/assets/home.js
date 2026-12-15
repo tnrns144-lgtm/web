@@ -80,3 +80,17 @@
     paging(words.length === 0);
   });
 })();
+
+// 홈 예시 달력: 방문한 달 기준으로 다시 그린다 (빌드한 달에 고정되지 않게)
+(function () {
+  var el = document.getElementById('demo');
+  if (!el || !window.ILHAN_DEMO) return;
+  try {
+    var now = new Date(), d = window.ILHAN_DEMO(now.getFullYear(), now.getMonth(), JSON.parse(el.getAttribute('data-wages')));
+    document.getElementById('demo-month').textContent = d.month;
+    document.getElementById('demo-cal').innerHTML = d.cells;
+    document.getElementById('demo-rows').innerHTML = d.rows.map(function (r) { return '<div class="r-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+    document.getElementById('demo-total').textContent = d.total;
+    el.setAttribute('aria-label', '알바 달력 예시: 하루 4시간 · 주 5일, 예상 급여 ' + d.total + '. 내 근무 기록하기');
+  } catch (e) {}
+})();

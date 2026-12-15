@@ -242,21 +242,9 @@ function calcPage(c) {
 function homePage() {
   const popular = ['salary', 'weekly-holiday-pay', 'severance', 'unemployment-benefit', 'overtime-pay', 'freelance-tax'].map((s) => calculators.find((c) => c.slug === s));
   // 첫 화면 예시: 이번 달 평일마다 4시간 일한 경우
-  const demo = (() => {
-    const now = new Date(TODAY), y = now.getFullYear(), m = now.getMonth();
-    const wage = (CALC_RATES[y] || CALC_RATES[2027]).minWage, last = new Date(y, m + 1, 0).getDate();
-    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
-    let cells = ['월', '화', '수', '목', '금', '토', '일'].map((d) => `<b>${d}</b>`).join('') + '<i></i>'.repeat(lead), days = 0, sundays = 0;
-    for (let d = 1; d <= last; d++) {
-      const dow = new Date(y, m, d).getDay(), work = dow >= 1 && dow <= 5;
-      if (work) days++; if (dow === 0) sundays++;
-      cells += `<span${work ? ' class="on"' : ''}>${d}</span>`;
-    }
-    const w = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
-    const base = wage * days * 4, hol = wage * sundays * 4;
-    return { label: '하루 4시간 · 주 5일', month: `${y}년 ${m + 1}월`, cells, total: w(base + hol),
-      rows: [['근무시간', `${days * 4}시간`], [`시급`, w(wage)], ['기본급', w(base)], ['주휴수당', w(hol)]] };
-  })();
+  const WAGES = Object.fromEntries(Object.keys(CALC_RATES).map((y) => [y, CALC_RATES[y].minWage]));
+  const demoNow = new Date(TODAY);
+  const demo = Object.assign({ label: '하루 4시간 · 주 5일' }, require('./src/assets/demo.js')(demoNow.getFullYear(), demoNow.getMonth(), WAGES));
   const sections = categories.map((cat, i) => i >= 2 ? `
   <section class="cat cat-mini" id="${cat.id}">
     <h2>${esc(cat.name)}</h2>
@@ -284,14 +272,14 @@ function homePage() {
       </form>
       <p class="chips"><span class="sr">많이 찾는 계산기</span>${popular.map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short)}</a>`).join('')}</p>
     </div>
-    <a class="hero-receipt" href="${url('/work-log/')}" aria-label="알바 달력 예시: ${demo.label}, 예상 급여 ${demo.total}. 내 근무 기록하기">
+    <a class="hero-receipt" id="demo" data-wages='${JSON.stringify(WAGES)}' href="${url('/work-log/')}" aria-label="알바 달력 예시: ${demo.label}, 예상 급여 ${demo.total}. 내 근무 기록하기">
       <div class="receipt-paper">
         <div class="r-top"><span>알바 달력 예시</span><span>${demo.label}</span></div>
         <span class="stamp" aria-hidden="true">일한<br>만큼</span>
-        <p class="r-name">${demo.month}</p>
-        <div class="mini-cal" aria-hidden="true">${demo.cells}</div>
-        <dl class="r-rows">${demo.rows.map(([l, v]) => `<div class="r-row"><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
-        <div class="r-total"><span class="r-total-label">이번 달 예상 급여</span><strong class="r-total-value">${demo.total}</strong></div>
+        <p class="r-name" id="demo-month">${demo.month}</p>
+        <div class="mini-cal" id="demo-cal" aria-hidden="true">${demo.cells}</div>
+        <dl class="r-rows" id="demo-rows">${demo.rows.map(([l, v]) => `<div class="r-row"><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
+        <div class="r-total"><span class="r-total-label">이번 달 예상 급여</span><strong class="r-total-value" id="demo-total">${demo.total}</strong></div>
         <p class="hero-receipt-cta">내 근무 기록하기</p>
       </div>
       <span class="memo" aria-hidden="true">2027년 최저시급<b>${CALC_RATES[2027].minWage.toLocaleString('ko-KR')}원</b></span>
@@ -330,7 +318,7 @@ function homePage() {
     { '@context': 'https://schema.org', '@type': 'WebSite', name: config.name, alternateName: `${config.name} ${config.tagline}`, url: abs('/'), description: config.description, inLanguage: 'ko' },
     { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: calculators.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, url: abs('/' + c.slug + '/') })) }
   ];
-  const scripts = `<script src="${asset('home.js')}" defer></script>`;
+  const scripts = `<script src="${asset('demo.js')}" defer></script>\n<script src="${asset('home.js')}" defer></script>`;
   return layout({ pathName: '/', title: `${config.name} - ${config.tagline} | 연봉 실수령액·주휴수당·퇴직금·실업급여`, desc: config.description, body, jsonld, scripts });
 }
 
@@ -432,7 +420,7 @@ function workLogPage() {
       <button type="button" class="wl-btn" id="wl-export">백업 파일 저장</button>
       <button type="button" class="wl-btn is-line" id="wl-import">백업 파일 불러오기</button>
       <button type="button" class="wl-btn is-line" id="wl-link">링크로 다른 기기에 옮기기</button>
-      <input type="file" id="wl-file" accept=".txt,text/plain" hidden>
+      <input type="file" id="wl-file" accept=".txt,text/plain" aria-label="백업 파일 선택" hidden>
     </p>
     <p class="wl-msg" id="wl-msg" role="status"></p>
     <p><button type="button" class="btn-ghost" id="wl-wipe">이 기기의 기록 모두 지우기</button></p>

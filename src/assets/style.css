@@ -385,3 +385,5 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 }
 .wl-tax .seg span { white-space: nowrap; }
 @media (max-width: 560px) { .wl-tax .seg { display: grid; grid-template-columns: 1fr 1fr; } }
+.mini-cal b.sun { color: #c8372d; }
+.mini-cal b.sat { color: #2f63b5; }
