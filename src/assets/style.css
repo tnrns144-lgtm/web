@@ -405,3 +405,4 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
 .sal-links h2 { font-size: 20px; margin: 0 0 12px; }
 .sal-links .hours-links { margin: 0; }
 @media (max-width: 560px) { .prose .num-table.fit { width: 100%; font-size: 14px; } .prose .num-table.fit th, .prose .num-table.fit td { padding: 9px 8px; } }
+@media (max-width: 400px) { .prose .num-table.fit { font-size: 13.5px; } .prose .num-table.fit th, .prose .num-table.fit td { padding: 9px 6px; } }

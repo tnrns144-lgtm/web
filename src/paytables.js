@@ -47,6 +47,9 @@ ${table(2026)}
 <h2>시급이 다르다면</h2>
 <p>시급별 금액은 아래 표에서, 내 조건 그대로는 <a href="${url('/weekly-holiday-pay/')}">주휴수당 계산기</a>와 <a href="${url('/hourly-wage/')}">시급 계산기</a>에서 확인하세요. 실제 받은 돈과 비교하려면 <a href="${url('/pay-check/')}">내 급여 점검</a>을 쓰면 됩니다.</p>
 <ul class="hours-links">${HOURS.map((h) => `<li><a href="${url('/' + slugOf(h) + '/')}">주 ${h}시간 급여표</a></li>`).join('')}</ul>
+<h2>시급별 월급</h2>
+<p>내 시급으로 근무시간별 월급을 보려면 아래에서 고르세요.</p>
+<ul class="hours-links">${require('./wagepages.js').WAGES.map((x) => `<li><a href="${url('/wage-' + x + '/')}">시급 ${w(x)}원</a></li>`).join('')}</ul>
 <p class="note">확인 기준일: ${'2026-12-14'} · 최저임금: 고용노동부 고시</p>`;
 }
 

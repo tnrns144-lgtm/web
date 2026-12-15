@@ -59,6 +59,9 @@ ${salaryTable(calc.netPay, 2026, url)}
   show('2027');
 })();
 </script>
+<h2>월급으로 찾기</h2>
+<p>연봉이 아니라 월급을 알고 있다면 아래에서 바로 확인하세요.</p>
+<ul class="hours-links">${require('./wagepages.js').MONTHS.map((m) => `<li><a href="${url('/monthly-' + m + '/')}">월급 ${m}만</a></li>`).join('')}</ul>
 <h2>표를 볼 때 알아둘 점</h2>
 <ul>
 <li>같은 연봉이라도 2027년 실수령액이 2026년보다 조금 적습니다. 국민연금 보험료율이 해마다 0.5%포인트씩 올라 2033년에 13%(근로자 6.5%)가 되기 때문입니다.</li>

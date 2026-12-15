@@ -6,7 +6,8 @@ const crypto = require('crypto');
 const config = require('./site.config.js');
 const { categories, calculators } = require('./src/calculators.js');
 const salaryPages = require('./src/salarypages.js');
-const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js'), ...require('./src/paytables.js'), ...salaryPages];
+const wagePages = require('./src/wagepages.js');
+const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js'), ...require('./src/paytables.js'), ...salaryPages, ...wagePages];
 const calcApi = require('./src/assets/calc.js');
 const { CALC } = calcApi;
 const CALC_RATES = calcApi.RATES;
@@ -211,6 +212,8 @@ function calcPage(c) {
   <div id="r-table"></div>
   ${['pay', 'leave'].includes(c.cat) ? WL_PROMO : ''}
   ${['salary', 'salary-reverse', 'salary-compare'].includes(c.slug) ? `<section class="sal-links"><h2>연봉별 실수령액 바로 보기</h2><ul class="hours-links">${salaryPages.LIST.map((m) => `<li><a href="${url('/' + salaryPages.slugOf(m) + '/')}">연봉 ${salaryPages.nameOf(m)}</a></li>`).join('')}<li><a href="${url('/salary-table/')}">전체 표</a></li></ul></section>` : ''}
+  ${c.slug === 'salary' ? `<section class="sal-links"><h2>월급별 실수령액 바로 보기</h2><ul class="hours-links">${wagePages.MONTHS.map((m) => `<li><a href="${url('/' + wagePages.monSlug(m) + '/')}">월급 ${m}만</a></li>`).join('')}</ul></section>` : ''}
+  ${['hourly-wage', 'weekly-holiday-pay', 'pay-check'].includes(c.slug) ? `<section class="sal-links"><h2>시급별 월급 바로 보기</h2><ul class="hours-links">${wagePages.WAGES.map((x) => `<li><a href="${url('/' + wagePages.wageSlug(x) + '/')}">시급 ${x.toLocaleString('ko-KR')}원</a></li>`).join('')}<li><a href="${url('/pay-table/')}">근무시간별 급여표</a></li></ul></section>` : ''}
   ${adSlot('calcMiddle')}
 
   <article class="prose">
