@@ -374,6 +374,7 @@
     var P = num(v.principal), rate = num(v.rate), n = Math.round(num(v.term) * (v.termUnit === 'month' ? 1 : 12));
     if (P <= 0 || n <= 0) return { empty: '대출 금액과 기간을 입력해 주세요.' };
     if (n > 600) return { error: '대출 기간은 50년(600개월) 이하로 입력해 주세요.' };
+    if (rate < 0 || rate > 100) return { error: '금리는 0%에서 100% 사이로 입력해 주세요.' };
     var i = rate / 100 / 12, bal = P, totalInt = 0, body = [], first = 0, last = 0;
     var equal = i === 0 ? P / n : P * i * Math.pow(1 + i, n) / (Math.pow(1 + i, n) - 1);
     for (var k = 1; k <= n; k++) {
@@ -592,6 +593,7 @@
   CALC['d-day'] = function (v) {
     var s = pd(v.start), e = pd(v.end), add = v.add === '' || v.add == null ? null : Math.round(num(v.add));
     if (!s) return { empty: '기준일을 입력해 주세요.' };
+    if (add != null && Math.abs(add) > 100000) return { error: '더할 일수는 10만 일 이하로 입력해 주세요.' };
     var rows = [], head;
     if (e) {
       var d = dayDiff(s, e), abs = Math.abs(d), lo = d >= 0 ? s : e, hi = d >= 0 ? e : s;
@@ -785,7 +787,10 @@
       var mid = (lo + hi) / 2;
       if (netPay({ year: o.year, monthly: mid, nontax: o.nontax, family: o.family, kids: o.kids }).net >= target) hi = mid; else lo = mid;
     }
-    return Math.ceil(hi / 100) * 100;
+    // 간이세액은 급여 구간마다 계단식으로 뛰어, 100원 단위로 올림하다가 목표에 몇십 원 못 미칠 수 있다 → 채워질 때까지 올린다
+    var g = Math.ceil(hi / 100) * 100;
+    for (var k = 0; k < 2000 && netPay({ year: o.year, monthly: g, nontax: o.nontax, family: o.family, kids: o.kids }).net < target; k++) g += 100;
+    return g;
   }
 
   CALC['salary-reverse'] = function (v) {

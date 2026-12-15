@@ -478,7 +478,7 @@ function workLogPage() {
 </div>`;
   return layout({ pathName: '/work-log/', title, desc, body,
     jsonld: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: '알바 달력', url: abs('/work-log/'), applicationCategory: 'FinanceApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' }, inLanguage: 'ko' }],
-    scripts: `<script src="${asset('calc.js')}"></script><script src="${asset('worklog.js')}"></script>` });
+    scripts: `<script src="${asset('calc.js')}"></script><script src="${asset('worklog-core.js')}"></script><script src="${asset('worklog.js')}"></script>` });
 }
 
 // ── 출력 ──

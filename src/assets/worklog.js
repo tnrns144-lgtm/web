@@ -8,16 +8,11 @@
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
   var $ = function (id) { return document.getElementById(id); };
 
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
-  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
-  function weekStart(d) { return addDays(d, -d.getDay()); } // 한 주는 달력 한 줄(일~토)
+  var C = window.WL_CORE, pad = C.pad, iso = C.iso, parse = C.parse, addDays = C.addDays, weekStart = C.weekStart;
   function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
   function hrs(n) { return (Math.round(n * 100) / 100) + '시간'; }
   function minWage(y) { var r = RATES[y] || RATES[2027] || RATES[2026]; return r ? r.minWage : 0; }
-  function validDay(k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && iso(parse(k)) === k; }
-  function validVal(v) { return v === 'x' || (typeof v === 'number' && v > 0 && v <= 24); }
+  var validDay = C.validDay, validVal = C.validVal;
 
   // 공휴일 (관공서 공휴일·대체공휴일, 2026~2027년)
   var HOL = {};
@@ -28,19 +23,7 @@
   // ── 저장 ──
   var today = new Date();
   var state = { v: 1, wage: minWage(today.getFullYear()), days: {}, got: {}, hol: {}, night: {}, ot: {}, tax: 'ins' };
-  function clean(raw) {
-    var out = { v: 1, wage: 0, days: {}, got: {}, hol: {}, night: {}, ot: {}, tax: 'ins' };
-    if (!raw || typeof raw !== 'object') return null;
-    var w = Number(raw.wage);
-    out.wage = w > 0 && w < 10000000 ? Math.round(w) : minWage(today.getFullYear());
-    Object.keys(raw.days || {}).forEach(function (k) { if (validDay(k) && validVal(raw.days[k])) out.days[k] = raw.days[k]; });
-    Object.keys(raw.got || {}).forEach(function (k) { var g = Number(raw.got[k]); if (/^\d{4}-\d{2}$/.test(k) && g > 0) out.got[k] = Math.round(g); });
-    Object.keys(raw.hol || {}).forEach(function (k) { if (typeof out.days[k] === 'number') out.hol[k] = 1; });
-    Object.keys(raw.night || {}).forEach(function (k) { var n = Number(raw.night[k]); if (typeof out.days[k] === 'number' && n > 0) out.night[k] = Math.min(n, out.days[k] + (Number((raw.ot || {})[k]) || 0)); });
-    Object.keys(raw.ot || {}).forEach(function (k) { var n = Number(raw.ot[k]); if (typeof out.days[k] === 'number' && n > 0 && n <= 24) out.ot[k] = n; });
-    if (raw.tax === 'f33' || raw.tax === 'none' || raw.tax === 'emp') out.tax = raw.tax;
-    return out;
-  }
+  function clean(raw) { return C.clean(raw, minWage(today.getFullYear())); }
   var storageOk = true;
   function load() {
     try { var s = clean(JSON.parse(localStorage.getItem(KEY))); if (s) state = s; } catch (e) { /* 저장된 값 없음 */ }
@@ -54,32 +37,7 @@
   }
 
   // ── 계산 ──
-  function weekInfo(mon) {
-    var h = 0, absent = false, any = false;
-    for (var i = 0; i < 7; i++) {
-      var v = state.days[iso(addDays(mon, i))];
-      if (v === 'x') { absent = true; any = true; } else if (v) { h += v; any = true; }
-    }
-    var hh = !absent && h >= 15 ? Math.min(h, 40) / 40 * 8 : 0;
-    return { hours: h, absent: absent, any: any, holidayHours: hh };
-  }
-  function monthInfo(y, m) {
-    var first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
-    var hours = 0, workDays = 0, hw = 0, hwOver = 0, night = 0, ot = 0;
-    for (var d = 1; d <= last.getDate(); d++) {
-      var v = state.days[iso(new Date(y, m, d))];
-      if (typeof v === 'number') { hours += v; workDays++; if (state.hol[iso(new Date(y, m, d))]) { hw += Math.min(v, 8); hwOver += Math.max(v - 8, 0); } night += Math.min(state.night[iso(new Date(y, m, d))] || 0, v + (state.ot[iso(new Date(y, m, d))] || 0)); ot += state.ot[iso(new Date(y, m, d))] || 0; }
-    }
-    // 주휴수당은 그 주가 끝나는 토요일이 속한 달에 넣는다
-    var weeks = [], holidayHours = 0;
-    for (var mon = weekStart(first); mon <= last; mon = addDays(mon, 7)) {
-      var sun = addDays(mon, 6), w = weekInfo(mon);
-      var mine = sun.getMonth() === m && sun.getFullYear() === y;
-      if (mine) holidayHours += w.holidayHours;
-      weeks.push({ mon: mon, sun: sun, info: w, mine: mine });
-    }
-    return { hours: hours, workDays: workDays, weeks: weeks, holidayHours: holidayHours, hw: hw, hwOver: hwOver, night: night, ot: ot };
-  }
+  function monthInfo(y, m) { return C.monthInfo(state, y, m); }
 
   // ── 화면 ──
   var view = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -120,9 +78,9 @@
   }
 
   function renderSummary() {
-    var y = view.getFullYear(), m = view.getMonth(), mi = monthInfo(y, m);
+    var y = view.getFullYear(), m = view.getMonth(), P = C.pay(state, y, m, RATES, window.CALC_NET), mi = P.mi;
     var wage = state.wage, min = minWage(y), ym = y + '-' + pad(m + 1);
-    var base = wage * mi.hours, hol = wage * mi.holidayHours, hwPay = wage * (mi.hw * 0.5 + mi.hwOver), ngPay = wage * mi.night * 0.5, otPay = wage * mi.ot * 1.5, total = base + hol + hwPay + ngPay + otPay;
+    var base = P.base, hol = P.hol, hwPay = P.hwPay, ngPay = P.ngPay, otPay = P.otPay, total = P.total;
     var got = state.got[ym] || 0;
     $('wl-r-month').textContent = y + '년 ' + (m + 1) + '월';
     var rows = row('근무일수', mi.workDays + '일') + row('근무시간', hrs(mi.hours)) + row('시급', won(wage)) +
@@ -131,20 +89,12 @@
       (otPay > 0 ? row('연장근로 수당 (' + hrs(mi.ot) + ', 1.5배)', won(otPay)) : '') +
       (ngPay > 0 ? row('야간근로 가산 (' + hrs(mi.night) + ')', won(ngPay)) : '');
     // 세후 추정: 4대보험 가입 / 3.3% / 떼지 않음
-    var net = total, taxRows = '';
+    var net = P.net, taxRows = '';
     if ((state.tax === 'ins' || state.tax === 'emp') && window.CALC_NET && total > 0) {
-      var np = window.CALC_NET({ year: RATES[y] ? y : 'auto', monthly: total, nontax: 0, family: 1, kids: 0 });
-      // 며칠만 기록한 달에 국민연금 최저 기준(하한)이 그대로 빠져 어색하지 않게, 기록한 급여에 비례해 계산한다
-      var rr = RATES[y] || RATES[np.year];
-      if (rr && rr.pension) np.pension = Math.min(np.pension, Math.floor(total * rr.pension / 10) * 10);
-      var tx = np.tax + np.local, ins = state.tax === 'ins' ? np.pension + np.health + np.care + np.emp : np.emp;
-      net = total - ins - tx;
-      taxRows = (state.tax === 'ins' ? row('국민연금', '-' + won(np.pension), 'minus') + row('건강·장기요양보험', '-' + won(np.health + np.care), 'minus') : '') +
-        row('고용보험', '-' + won(np.emp), 'minus') + row('소득세·지방소득세', (tx > 0 ? '-' : '') + won(tx), 'minus');
+      taxRows = (state.tax === 'ins' ? row('국민연금', '-' + won(P.pension), 'minus') + row('건강·장기요양보험', '-' + won(P.health + P.care), 'minus') : '') +
+        row('고용보험', '-' + won(P.emp), 'minus') + row('소득세·지방소득세', (P.tax > 0 ? '-' : '') + won(P.tax), 'minus');
     } else if (state.tax === 'f33') {
-      var t33 = Math.floor(total * 0.03 / 10) * 10, l33 = Math.floor(t33 * 0.1 / 10) * 10;
-      net = total - t33 - l33;
-      taxRows = row('3.3% 세금', '-' + won(t33 + l33), 'minus');
+      taxRows = row('3.3% 세금', '-' + won(P.t33), 'minus');
     }
     rows += row('예상 세전 급여', won(total), 'sep') + taxRows;
     var label = '예상 실수령액 (세후)', value = won(net), note = '';
@@ -204,29 +154,8 @@
   function msg(text) { var el = $('wl-msg'); el.textContent = text; clearTimeout(msg.t); msg.t = setTimeout(function () { el.textContent = ''; }, 6000); }
 
   // ── 백업: 한 줄 텍스트로 묶기 (파일·링크 공용) ──
-  function packSafe() {
-    // 근무시간의 소수점(.)이 구분자와 겹치지 않게 p 로 바꾼다
-    var days = Object.keys(state.days).sort().map(function (k) { return k.replace(/-/g, '') + '-' + String(state.days[k]).replace('.', 'p') + (state.hol[k] ? 'h' : '') + (state.night[k] ? 'n' + String(state.night[k]).replace('.', 'p') : '') + (state.ot[k] ? 'o' + String(state.ot[k]).replace('.', 'p') : ''); }).join('_');
-    var got = Object.keys(state.got).sort().map(function (k) { return k.replace('-', '') + '-' + state.got[k]; }).join('_');
-    return ['1', state.wage, days, got, state.tax].join('.');
-  }
-  function unpack(text) {
-    var p = String(text).trim().split('.');
-    if (p[0] !== '1' || p.length < 3) return null;
-    var raw = { wage: Number(p[1]), days: {}, got: {}, hol: {}, night: {}, ot: {} };
-    (p[2] ? p[2].split('_') : []).forEach(function (e) {
-      var m = /^(\d{4})(\d{2})(\d{2})-(x|[\dp]+)(h?)(?:n([\dp]+))?(?:o([\dp]+))?$/.exec(e); if (!m) return;
-      raw.days[m[1] + '-' + m[2] + '-' + m[3]] = m[4] === 'x' ? 'x' : Number(m[4].replace('p', '.'));
-      if (m[5]) raw.hol[m[1] + '-' + m[2] + '-' + m[3]] = 1;
-      if (m[7]) raw.ot[m[1] + '-' + m[2] + '-' + m[3]] = Number(m[7].replace('p', '.'));
-      if (m[6]) raw.night[m[1] + '-' + m[2] + '-' + m[3]] = Number(m[6].replace('p', '.'));
-    });
-    (p[3] ? p[3].split('_') : []).forEach(function (e) {
-      var m = /^(\d{4})(\d{2})-(\d+)$/.exec(e); if (m) raw.got[m[1] + '-' + m[2]] = Number(m[3]);
-    });
-    if (p[4]) raw.tax = p[4];
-    return clean(raw);
-  }
+  function packSafe() { return C.pack(state); }
+  function unpack(text) { return C.unpack(text, minWage(today.getFullYear())); }
   function count(s) { return Object.keys(s.days).length; }
   function importState(s, source) {
     if (!s) { msg('불러올 수 없는 ' + source + '입니다. 일한만큼에서 만든 백업인지 확인해 주세요.'); return; }
