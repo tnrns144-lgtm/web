@@ -1,7 +1,8 @@
 // 안내 페이지 (애드센스 심사에 필요한 소개·개인정보처리방침·약관·문의)
 
 // 연봉별 실수령액표 (계산기와 같은 로직으로 빌드 때 생성)
-function salaryRows(netPay, year) {
+const SAL = require('./salarypages.js');
+function salaryRows(netPay, year, url) {
   const list = [];
   for (let a = 2400; a <= 10000; a += 200) list.push(a);
   for (let a = 11000; a <= 15000; a += 1000) list.push(a);
@@ -10,11 +11,12 @@ function salaryRows(netPay, year) {
   return list.map((man) => {
     const p = netPay({ year, monthly: man * 10000 / 12, nontax: 200000, family: 1, kids: 0 });
     const ins = p.pension + p.health + p.care + p.emp;
-    return `<tr><th scope="row">${w(man)}만</th><td>${w(p.monthly)}</td><td>${w(ins)}</td><td>${w(p.tax + p.local)}</td><td>${w(p.deduct)}</td><td><strong>${w(p.net)}</strong></td></tr>`;
+    const label = url && SAL.LIST.includes(man) ? `<a href="${url('/' + SAL.slugOf(man) + '/')}">${w(man)}만</a>` : `${w(man)}만`;
+    return `<tr><th scope="row">${label}</th><td>${w(p.monthly)}</td><td>${w(ins)}</td><td>${w(p.tax + p.local)}</td><td>${w(p.deduct)}</td><td><strong>${w(p.net)}</strong></td></tr>`;
   }).join('');
 }
-function salaryTable(netPay, year) {
-  return `<table class="num-table"><thead><tr><th>연봉</th><th>월 급여(세전)</th><th>4대보험</th><th>소득세·지방세</th><th>공제 합계</th><th>월 실수령액</th></tr></thead><tbody>${salaryRows(netPay, year)}</tbody></table>`;
+function salaryTable(netPay, year, url) {
+  return `<table class="num-table"><thead><tr><th>연봉</th><th>월 급여(세전)</th><th>4대보험</th><th>소득세·지방세</th><th>공제 합계</th><th>월 실수령액</th></tr></thead><tbody>${salaryRows(netPay, year, url)}</tbody></table>`;
 }
 
 module.exports = [
@@ -37,13 +39,13 @@ module.exports = [
 </div>
 <div class="year-panel" role="tabpanel" id="panel-2027" aria-labelledby="tab-2027" data-year="2027">
 <h3>2027년 연봉 실수령액표</h3>
-<p>2027년은 국민연금 보험료율이 5.0%(근로자 부담)로, 장기요양보험료율이 건강보험료의 13.90%로 오릅니다. 건강보험(3.595%)과 고용보험(0.9%) 요율은 2026년과 같습니다.</p>
-${salaryTable(calc.netPay, 2027)}
+<p>2027년은 국민연금 보험료율이 5.0%(근로자 부담)로 오릅니다. 건강보험(3.595%)·고용보험(0.9%)은 2026년과 같고, 장기요양보험은 2026년 요율(건강보험료의 13.14%)을 적용했습니다.</p>
+${salaryTable(calc.netPay, 2027, url)}
 </div>
 <div class="year-panel" role="tabpanel" id="panel-2026" aria-labelledby="tab-2026" data-year="2026">
 <h3>2026년 연봉 실수령액표</h3>
 <p>2026년 기준 요율은 국민연금 4.75%, 건강보험 3.595%, 장기요양보험 건강보험료의 13.14%, 고용보험 0.9%입니다.</p>
-${salaryTable(calc.netPay, 2026)}
+${salaryTable(calc.netPay, 2026, url)}
 </div>
 <script>
 (function () {

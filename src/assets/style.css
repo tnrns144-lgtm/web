@@ -260,9 +260,9 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
   body { background: #fff; }
   .receipt { position: static; filter: none; }
 }
-.prose .hours-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.prose .hours-links a { display: inline-block; padding: 7px 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--blue-deep); text-decoration: none; font-weight: 600; font-size: 15px; }
-.prose .hours-links a:hover { border-color: var(--blue); background: var(--blue-wash); }
+.prose .hours-links, .sal-links .hours-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.prose .hours-links a, .sal-links .hours-links a { display: inline-block; padding: 7px 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--blue-deep); text-decoration: none; font-weight: 600; font-size: 15px; }
+.prose .hours-links a:hover, .sal-links .hours-links a:hover { border-color: var(--blue); background: var(--blue-wash); }
 .sit-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .sit-list a { display: block; height: 100%; padding: 14px 16px; border-radius: 12px; background: var(--blue-wash); border: 1px solid #cfdbe5; border-left: 4px solid var(--blue); text-decoration: none; color: var(--ink); }
 .sit-list a:hover { background: #dfe9f1; border-color: var(--blue); }
@@ -401,3 +401,7 @@ textarea { display: block; resize: vertical; line-height: 1.7; font-size: 16px; 
   .wl-actions { display: grid; grid-template-columns: 1fr; }
   .wl-actions .wl-btn { width: 100%; }
 }
+.sal-links { margin: 28px 0 0; }
+.sal-links h2 { font-size: 20px; margin: 0 0 12px; }
+.sal-links .hours-links { margin: 0; }
+@media (max-width: 560px) { .prose .num-table.fit { width: 100%; font-size: 14px; } .prose .num-table.fit th, .prose .num-table.fit td { padding: 9px 8px; } }

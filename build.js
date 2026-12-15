@@ -5,7 +5,8 @@ const path = require('path');
 const crypto = require('crypto');
 const config = require('./site.config.js');
 const { categories, calculators } = require('./src/calculators.js');
-const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js'), ...require('./src/paytables.js')];
+const salaryPages = require('./src/salarypages.js');
+const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js'), ...require('./src/paytables.js'), ...salaryPages];
 const calcApi = require('./src/assets/calc.js');
 const { CALC } = calcApi;
 const CALC_RATES = calcApi.RATES;
@@ -22,6 +23,8 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const url = (p) => BASE + p;
 const abs = (p) => SITE + p;
 const catOf = (id) => categories.find((c) => c.id === id);
+// 제목·설명을 계산 결과로 만드는 페이지는 여기서 문자열로 확정한다
+for (const p of staticPages) for (const k of ['title', 'desc', 'faq']) if (typeof p[k] === 'function') p[k] = p[k]({ calc: calcApi });
 const guides = staticPages.filter((p) => p.guide);
 
 function write(rel, content) {
@@ -89,6 +92,7 @@ function layout({ pathName, title, desc, body, jsonld = [], scripts = '', noinde
     config.naverSiteVerification ? `<meta name="naver-site-verification" content="${esc(config.naverSiteVerification)}">` : '',
     `<link rel="icon" href="${url('/favicon.svg')}" type="image/svg+xml">`,
     `<link rel="manifest" href="${url('/manifest.webmanifest')}">`,
+    `<link rel="alternate" type="application/rss+xml" title="${esc(config.name)}" href="${url('/rss.xml')}">`,
     `<link rel="apple-touch-icon" href="${url('/assets/icon-180.png')}">`,
     `<meta name="apple-mobile-web-app-title" content="${esc(config.name)}">`,
     '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>',
@@ -206,6 +210,7 @@ function calcPage(c) {
   </div>
   <div id="r-table"></div>
   ${['pay', 'leave'].includes(c.cat) ? WL_PROMO : ''}
+  ${['salary', 'salary-reverse', 'salary-compare'].includes(c.slug) ? `<section class="sal-links"><h2>연봉별 실수령액 바로 보기</h2><ul class="hours-links">${salaryPages.LIST.map((m) => `<li><a href="${url('/' + salaryPages.slugOf(m) + '/')}">연봉 ${salaryPages.nameOf(m)}</a></li>`).join('')}<li><a href="${url('/salary-table/')}">전체 표</a></li></ul></section>` : ''}
   ${adSlot('calcMiddle')}
 
   <article class="prose">
@@ -325,15 +330,22 @@ function homePage() {
 // ── 안내 페이지 ──
 function infoPage(p) {
   const ctx = { config, calculators, categories, url, esc, today: TODAY, calc: calcApi };
+  const pathName = `/${p.slug}/`, h1 = p.h1 || p.title, isArticle = p.guide || p.parent;
+  const crumbs = [['홈', '/'], ...(p.parent ? [[p.parent[0], `/${p.parent[1]}/`]] : []), [h1, pathName]];
   const body = `
 <div class="wrap page">
-  <nav class="crumb" aria-label="현재 위치"><a href="${url('/')}">홈</a><span aria-hidden="true">›</span><span>${esc(p.title)}</span></nav>
-  <h1>${esc(p.title)}</h1>
+  <nav class="crumb" aria-label="현재 위치">${crumbs.map(([n, u], i) => i < crumbs.length - 1 ? `<a href="${url(u)}">${esc(n)}</a><span aria-hidden="true">›</span>` : `<span>${esc(n)}</span>`).join('')}</nav>
+  <h1>${esc(h1)}</h1>
   <article class="prose">${p.html(ctx).trim()}</article>
   ${p.guide || /^pay-table/.test(p.slug) ? WL_PROMO : ''}
   ${p.guide ? `${adSlot('calcMiddle')}<section class="related"><h2>다른 글</h2><ul class="read-list">${guides.filter((g) => g.slug !== p.slug).map((g) => `<li><a href="${url('/' + g.slug + '/')}"><strong>${esc(g.short)}</strong><span>${esc(g.intro)}</span></a></li>`).join('')}</ul><p class="related-calcs">계산기 바로가기 ${calculators.filter((c) => c.cat === 'pay' || c.cat === 'leave').map((c) => `<a href="${url('/' + c.slug + '/')}">${esc(c.short || c.name)}</a>`).join('')}</p></section>` : ''}
 </div>`;
-  return layout({ pathName: `/${p.slug}/`, title: p.title, desc: p.desc, body });
+  const jsonld = [
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: abs(u) })) }
+  ];
+  if (isArticle) jsonld.push({ '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.desc, inLanguage: 'ko', mainEntityOfPage: abs(pathName), dateModified: TODAY, image: abs('/assets/og.png'), author: { '@type': 'Organization', name: config.name, url: abs('/') }, publisher: { '@type': 'Organization', name: config.name, url: abs('/') } });
+  if (p.faq) jsonld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+  return layout({ pathName, title: p.title, desc: p.desc, body, jsonld });
 }
 
 // ── 알바 달력 ──
@@ -440,7 +452,7 @@ function workLogPage() {
       <li>달이 바뀌는 주의 주휴수당은 그 주 토요일이 속한 달에 넣습니다.</li>
       <li>휴일근로 수당을 체크한 날은 8시간까지 시급의 50%, 8시간을 넘는 시간은 100%를 더합니다. 5인 미만 사업장은 가산이 없으니 체크하지 마세요.</li>
       <li>야간근로 수당을 체크한 날은 밤 10시~오전 6시에 일한 시간마다 시급의 50%를 더합니다. 5인 미만 사업장은 해당하지 않습니다.</li>
-      <li>달력의 빨간 날은 2026~2027년 관공서 공휴일과 대체공휴일입니다. 5인 이상 사업장에서는 유급휴일입니다.</li>
+      <li>달력에는 공휴일을 따로 표시하지 않습니다. 공휴일이나 주휴일에 일했다면 그날 "휴일근로 수당 적용"을 직접 체크하세요. 5인 이상 사업장에서 공휴일은 유급휴일입니다.</li>
       <li>연장근로 수당을 체크한 날은 추가로 일한 시간을 따로 입력합니다. 그 시간은 시급의 1.5배로 계산하고, 주휴수당을 따지는 근무시간에는 넣지 않습니다. 5인 미만 사업장은 1배만 받으니 체크하지 말고 근무시간에 더해 주세요.</li>
       <li>세후 금액은 고른 방식에 따라 계산합니다. "4대보험 전부"는 국민연금·건강보험·장기요양·고용보험과 소득세(부양가족 1명 기준 추정), "고용보험만"은 고용보험 0.9%와 소득세, 3.3%는 소득세 3%와 지방소득세 0.3%를 뺍니다.</li>
       <li>부양가족이나 비과세 수당이 있다면 <a href="${url('/salary/')}">월급 실수령액 계산기</a>에서 더 정확히 계산할 수 있습니다.</li>
@@ -480,6 +492,9 @@ write('404.html', layout({
 const paths = ['/', ...calculators.map((c) => `/${c.slug}/`), ...staticPages.map((p) => `/${p.slug}/`), '/work-log/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${esc(abs(p))}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 write('manifest.webmanifest', JSON.stringify({ name: config.name + ' - ' + config.tagline, short_name: config.name, start_url: url('/work-log/'), scope: url('/'), display: 'standalone', background_color: '#eceae4', theme_color: '#3d5a73', lang: 'ko', icons: [{ src: url('/assets/icon-192.png'), sizes: '192x192', type: 'image/png' }, { src: url('/assets/icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
+// 네이버 서치어드바이저 등 RSS 제출용
+const rssItems = [...guides, ...staticPages.filter((p) => p.parent)];
+write('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${esc(config.name)}</title><link>${esc(abs('/'))}</link><description>${esc(config.description)}</description><language>ko</language>\n${rssItems.map((g) => `<item><title>${esc(g.title)}</title><link>${esc(abs('/' + g.slug + '/'))}</link><guid>${esc(abs('/' + g.slug + '/'))}</guid><description>${esc(g.desc)}</description><pubDate>${new Date(TODAY).toUTCString()}</pubDate></item>`).join('\n')}\n</channel></rss>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
 write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3d5a73"/><path d="M9.5 12.5h13M9.5 19.5h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>\n');
 if (ADS.client) write('ads.txt', `google.com, ${ADS.client.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`);
