@@ -7,7 +7,7 @@
   // pLow/pHigh: 국민연금 기준소득월액 하한/상한, ubMax: 구직급여 1일 상한액
   var RATES = {
     2026: { minWage: 10320, pension: 0.0475, pLow: 410000, pHigh: 6590000, health: 0.03595, care: 0.1314, emp: 0.009, ubMax: 68100, matCap: 2200000 },
-    2027: { minWage: 10700, pension: 0.05, pLow: 410000, pHigh: 6590000, health: 0.03595, care: 0.1314 /* 2027년 요율 미확인 → 2026년 요율 적용 */, emp: 0.009, ubMax: 68100, matCap: 2200000 }
+    2027: { minWage: 10700, pension: 0.05, pLow: 410000, pHigh: 6590000, health: 0.03595, care: 0.139 /* 2026. 10. 30. 장기요양위원회 의결: 소득 대비 0.9994% */, emp: 0.009, ubMax: 68100, matCap: 2200000 }
   };
   var YEARS = Object.keys(RATES).map(Number);
 

@@ -145,7 +145,7 @@ const calculators = [
 <tbody>
 <tr><td>국민연금</td><td>4.75%</td><td>5.0%</td></tr>
 <tr><td>건강보험</td><td>3.595%</td><td>3.595%</td></tr>
-<tr><td>장기요양보험</td><td>건강보험료의 13.14%</td><td>2026년 요율(13.14%) 적용</td></tr>
+<tr><td>장기요양보험</td><td>건강보험료의 13.14%</td><td>건강보험료의 13.90%</td></tr>
 <tr><td>고용보험</td><td>0.9%</td><td>0.9%</td></tr>
 <tr><td>소득세</td><td colspan="2">근로소득 간이세액표 (급여·부양가족 수에 따라 다름)</td></tr>
 <tr><td>지방소득세</td><td colspan="2">소득세의 10%</td></tr>

@@ -102,7 +102,7 @@ ${row('지방소득세', w(q.local), w(p.local))}
 ${row('공제 합계', w(q.deduct), w(p.deduct))}
 ${row('실수령액', w(q.net), `<strong>${w(p.net)}</strong>`)}
 </tbody></table>
-<p>${YEAR}년에는 국민연금 보험료율이 4.75%에서 5.0%로 올라 같은 월급이라도 실수령액이 ${w(q.net - p.net)}원 줄어듭니다. 장기요양보험은 2026년 요율을 적용했습니다.</p>
+<p>${YEAR}년에는 국민연금 보험료율이 4.75%에서 5.0%로 오르고 장기요양보험료율도 건강보험료의 13.14%에서 13.90%로 올라, 같은 월급이라도 실수령액이 ${w(q.net - p.net)}원 줄어듭니다.</p>
 <h2>부양가족 수와 비과세에 따른 차이</h2>
 <table class="num-table fit"><thead><tr><th>조건</th><th>소득세·지방세</th><th>실수령액</th></tr></thead><tbody>
 ${[1, 2, 3, 4].map((f) => { const x = netM(calc, YEAR, m, { family: f }); return `<tr><th scope="row">가족 ${f}명</th><td>${w(x.tax + x.local)}</td><td><strong>${w(x.net)}</strong></td></tr>`; }).join('\n')}

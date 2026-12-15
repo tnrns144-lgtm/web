@@ -39,7 +39,7 @@ module.exports = [
 </div>
 <div class="year-panel" role="tabpanel" id="panel-2027" aria-labelledby="tab-2027" data-year="2027">
 <h3>2027년 연봉 실수령액표</h3>
-<p>2027년은 국민연금 보험료율이 5.0%(근로자 부담)로 오릅니다. 건강보험(3.595%)·고용보험(0.9%)은 2026년과 같고, 장기요양보험은 2026년 요율(건강보험료의 13.14%)을 적용했습니다.</p>
+<p>2027년은 국민연금 보험료율이 5.0%(근로자 부담)로, 장기요양보험료율이 건강보험료의 13.90%로 오릅니다. 건강보험(3.595%)·고용보험(0.9%)은 2026년과 같습니다.</p>
 ${salaryTable(calc.netPay, 2027, url)}
 </div>
 <div class="year-panel" role="tabpanel" id="panel-2026" aria-labelledby="tab-2026" data-year="2026">
