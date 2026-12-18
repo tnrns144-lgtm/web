@@ -181,3 +181,33 @@ test('모든 계산기: 금액 입력이 음수일 때 결과 금액이 음수�
     }
   }
 });
+
+// 핵심 계산기 설명 글의 "상황별 예시" 숫자가 실제 계산 결과와 같은지 확인 (요율이 바뀌면 글도 고치도록)
+test('핵심 계산기 설명 글의 예시 금액이 계산 결과와 일치한다', () => {
+  const S = { year: '2027', basis: 'annual', severance: 'separate', nontax: 200000, family: 1, kids: 0 };
+  const cases = [
+    ['weekly-holiday-pay', { year: '2027', wage: 10700, hours: 15 }, ['32,100원', '192,600원', '12,840원']],
+    ['weekly-holiday-pay', { year: '2027', wage: 10700, hours: 24 }, ['51,360원']],
+    ['hourly-wage', { year: '2027', mode: 'toHourly', amount: 2300000, hours: 40, holiday: 'yes' }, ['11,005원', '305원', '2,236,300원']],
+    ['hourly-wage', { year: '2027', mode: 'toHourly', amount: 2200000, hours: 40, holiday: 'yes' }, ['10,526원', '174원']],
+    ['hourly-wage', { year: '2027', mode: 'toMonthly', amount: 10700, hours: 20, holiday: 'yes' }, ['1,123,500원']],
+    ['salary', { ...S, amount: 30000000 }, ['2,500,000원', '261,940원', '2,238,060원']],
+    ['salary', { ...S, amount: 30000000, severance: 'included' }, ['2,307,692원', '235,620원', '2,072,072원']],
+    ['salary', { ...S, amount: 40000000 }, ['406,220원', '2,927,113원', '84,620원']],
+    ['salary', { ...S, amount: 40000000, family: 3, kids: 1 }, ['329,710원', '3,003,623원', '15,070원']],
+    ['severance', { start: '2024-03-04', end: '2027-03-03', pay3: 9000000, bonus: 0, leavePay: 0 }, ['1,095일', '100,000원', '9,000,000원']],
+    ['severance', { start: '2024-03-04', end: '2027-03-03', pay3: 9000000, bonus: 3000000, leavePay: 0 }, ['108,333원', '9,750,000원']],
+    ['severance', { start: '2026-01-05', end: '2027-01-03', pay3: 7500000, bonus: 0, leavePay: 0 }, ['364일', '대상 아님']],
+    ['severance', { start: '2026-01-05', end: '2027-01-04', pay3: 7500000, bonus: 0, leavePay: 0 }, ['365일', '81,522원', '2,445,652원']],
+    ['unemployment-benefit', { year: '2026', age: 'under50', period: 'y3', pay: 3000000, hours: 8 }, ['59,178원', '66,048원', '11,888,640원']],
+    ['unemployment-benefit', { year: '2026', age: 'over50', period: 'y10', pay: 4500000, hours: 8 }, ['68,100원', '18,387,000원']],
+    ['unemployment-benefit', { year: '2026', age: 'under50', period: 'y1', pay: 1200000, hours: 4 }, ['33,024원', '4,953,600원']]
+  ];
+  for (const [slug, v, nums] of cases) {
+    const out = textOf(CALC[slug](v)), article = calculators.find((c) => c.slug === slug).article;
+    for (const x of nums) {
+      assert.ok(out.includes(x), `${slug} 계산 결과에 ${x} 없음: ${out}`);
+      assert.ok(article.includes(x), `${slug} 설명 글에 ${x} 없음`);
+    }
+  }
+});
