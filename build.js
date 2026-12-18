@@ -7,6 +7,8 @@ const config = require('./site.config.js');
 const { categories, calculators } = require('./src/calculators.js');
 const salaryPages = require('./src/salarypages.js');
 const wagePages = require('./src/wagepages.js');
+// 금액별 페이지(연봉·시급·월급)는 숫자만 다른 같은 틀이라 검색·애드센스 심사에서 '가치가 별로 없는 콘텐츠'로 보일 수 있어 noindex 처리하고 사이트맵·RSS에서 뺍니다.
+for (const p of [...salaryPages, ...wagePages]) p.noindex = true;
 const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js'), ...require('./src/paytables.js'), ...salaryPages, ...wagePages];
 const calcApi = require('./src/assets/calc.js');
 const { CALC } = calcApi;
@@ -348,7 +350,7 @@ function infoPage(p) {
   ];
   if (isArticle) jsonld.push({ '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.desc, inLanguage: 'ko', mainEntityOfPage: abs(pathName), dateModified: TODAY, image: abs('/assets/og.png'), author: { '@type': 'Organization', name: config.name, url: abs('/') }, publisher: { '@type': 'Organization', name: config.name, url: abs('/') } });
   if (p.faq) jsonld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
-  return layout({ pathName, title: p.title, desc: p.desc, body, jsonld });
+  return layout({ pathName, title: p.title, desc: p.desc, body, jsonld, noindex: !!p.noindex });
 }
 
 // ── 알바 달력 ──
@@ -492,11 +494,11 @@ write('404.html', layout({
   body: `<div class="wrap page"><h1>페이지를 찾을 수 없습니다</h1><p class="lead">주소가 바뀌었거나 없는 페이지입니다. 아래에서 필요한 계산기를 골라 보세요.</p><ul class="link-list">${calculators.map((c) => `<li><a href="${url('/' + c.slug + '/')}"><strong>${esc(c.name)}</strong><span>${esc(c.intro)}</span></a></li>`).join('')}</ul></div>`
 }));
 
-const paths = ['/', ...calculators.map((c) => `/${c.slug}/`), ...staticPages.map((p) => `/${p.slug}/`), '/work-log/'];
+const paths = ['/', ...calculators.map((c) => `/${c.slug}/`), ...staticPages.filter((p) => !p.noindex).map((p) => `/${p.slug}/`), '/work-log/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${esc(abs(p))}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 write('manifest.webmanifest', JSON.stringify({ name: config.name + ' - ' + config.tagline, short_name: config.name, start_url: url('/work-log/'), scope: url('/'), display: 'standalone', background_color: '#eceae4', theme_color: '#3d5a73', lang: 'ko', icons: [{ src: url('/assets/icon-192.png'), sizes: '192x192', type: 'image/png' }, { src: url('/assets/icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
 // 네이버 서치어드바이저 등 RSS 제출용
-const rssItems = [...guides, ...staticPages.filter((p) => p.parent)];
+const rssItems = [...guides, ...staticPages.filter((p) => p.parent && !p.noindex)];
 write('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${esc(config.name)}</title><link>${esc(abs('/'))}</link><description>${esc(config.description)}</description><language>ko</language>\n${rssItems.map((g) => `<item><title>${esc(g.title)}</title><link>${esc(abs('/' + g.slug + '/'))}</link><guid>${esc(abs('/' + g.slug + '/'))}</guid><description>${esc(g.desc)}</description><pubDate>${new Date(TODAY).toUTCString()}</pubDate></item>`).join('\n')}\n</channel></rss>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
 write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3d5a73"/><path d="M9.5 12.5h13M9.5 19.5h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>\n');

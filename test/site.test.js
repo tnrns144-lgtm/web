@@ -15,6 +15,8 @@ const info = pages.map((p) => {
   return { p, h, rel, text: h.replace(/<script[\s\S]*?<\/script>/g, ''), title: (h.match(/<title>([^<]*)/) || [])[1] || '', desc: (h.match(/name="description" content="([^"]*)/) || [])[1] || '' };
 });
 const real = info.filter((x) => !/404/.test(x.rel));
+const isNoindex = (x) => x.h.includes('<meta name="robots" content="noindex">');
+const indexed = real.filter((x) => !isNoindex(x));
 
 test('페이지가 100개 이상 만들어진다', () => assert.ok(real.length >= 100, String(real.length)));
 
@@ -41,15 +43,24 @@ test('제목·설명이 있고 페이지마다 다르다, h1은 하나, canonica
     if (seenT[x.title]) bad.push(`제목 중복: ${x.rel} = ${seenT[x.title]}`); seenT[x.title] = x.rel;
     if (seenD[x.desc]) bad.push(`설명 중복: ${x.rel} = ${seenD[x.desc]}`); seenD[x.desc] = x.rel;
     if ((x.h.match(/<h1/g) || []).length !== 1) bad.push('h1 개수: ' + x.rel);
-    if (!x.h.includes(`rel="canonical" href="${config.siteUrl}${x.rel}"`)) bad.push('canonical: ' + x.rel);
+    if (!isNoindex(x) && !x.h.includes(`rel="canonical" href="${config.siteUrl}${x.rel}"`)) bad.push('canonical: ' + x.rel);
   }
   assert.deepStrictEqual(bad, []);
 });
 
 test('사이트맵에 모든 페이지가 있고, 없는 주소는 없다', () => {
   const locs = [...fs.readFileSync(path.join(D, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(config.siteUrl, ''));
-  assert.deepStrictEqual(real.map((x) => x.rel).filter((r) => !locs.includes(r)), [], '사이트맵 누락');
-  assert.deepStrictEqual(locs.filter((l) => !real.some((x) => x.rel === l)), [], '사이트맵에만 있는 주소');
+  assert.deepStrictEqual(indexed.map((x) => x.rel).filter((r) => !locs.includes(r)), [], '사이트맵 누락');
+  assert.deepStrictEqual(locs.filter((l) => !indexed.some((x) => x.rel === l)), [], '사이트맵에 noindex·없는 주소');
+});
+
+test('금액별 페이지(연봉·시급·월급)는 noindex이고 RSS에도 없다', () => {
+  const amount = real.filter((x) => /^\/(salary-(?!2027\/)\d{4,5}|wage-\d+|monthly-\d+)\/$/.test(x.rel));
+  assert.strictEqual(amount.length, 55, String(amount.length));
+  assert.deepStrictEqual(amount.filter((x) => !isNoindex(x)).map((x) => x.rel), []);
+  const rss = fs.readFileSync(path.join(D, 'rss.xml'), 'utf8');
+  assert.deepStrictEqual(amount.filter((x) => rss.includes(x.rel + '<')).map((x) => x.rel), []);
+  assert.deepStrictEqual(real.filter((x) => isNoindex(x) && !amount.includes(x)).map((x) => x.rel), [], '다른 페이지는 noindex가 아니어야 함');
 });
 
 test('구조화 데이터(JSON-LD)가 모두 올바른 JSON이고 FAQ에는 질문과 답이 있다', () => {
@@ -67,7 +78,7 @@ test('RSS·robots·ads.txt·manifest가 있다', () => {
   for (const f of ['rss.xml', 'robots.txt', 'manifest.webmanifest', 'sitemap.xml']) assert.ok(fs.existsSync(path.join(D, f)), f);
   assert.ok(fs.readFileSync(path.join(D, 'robots.txt'), 'utf8').includes('sitemap.xml'));
   JSON.parse(fs.readFileSync(path.join(D, 'manifest.webmanifest'), 'utf8'));
-  assert.ok((fs.readFileSync(path.join(D, 'rss.xml'), 'utf8').match(/<item>/g) || []).length >= 50);
+  assert.ok((fs.readFileSync(path.join(D, 'rss.xml'), 'utf8').match(/<item>/g) || []).length >= 20);
 });
 
 test('이미지에는 설명(alt)이 있고, 입력칸에는 이름표가 있다', () => {
