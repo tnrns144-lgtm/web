@@ -54,9 +54,10 @@ test('사이트맵에 모든 페이지가 있고, 없는 주소는 없다', () =
   assert.deepStrictEqual(locs.filter((l) => !indexed.some((x) => x.rel === l)), [], '사이트맵에 noindex·없는 주소');
 });
 
-test('금액별 페이지(연봉·시급·월급)는 noindex이고 RSS에도 없다', () => {
-  const amount = real.filter((x) => /^\/(salary-(?!2027\/)\d{4,5}|wage-\d+|monthly-\d+)\/$/.test(x.rel));
-  assert.strictEqual(amount.length, 55, String(amount.length));
+test('금액별 페이지(연봉·시급·월급)와 근무시간별 급여표는 noindex이고 RSS에도 없다', () => {
+  const amount = real.filter((x) => /^\/(salary-(?!2027\/)\d{4,5}|wage-\d+|monthly-\d+|pay-table-\d+)\/$/.test(x.rel));
+  assert.strictEqual(amount.length, 62, String(amount.length));
+  assert.ok(!isNoindex(real.find((x) => x.rel === '/pay-table/')), '대표 급여표는 색인되어야 함');
   assert.deepStrictEqual(amount.filter((x) => !isNoindex(x)).map((x) => x.rel), []);
   const rss = fs.readFileSync(path.join(D, 'rss.xml'), 'utf8');
   assert.deepStrictEqual(amount.filter((x) => rss.includes(x.rel + '<')).map((x) => x.rel), []);

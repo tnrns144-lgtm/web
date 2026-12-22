@@ -8,8 +8,10 @@ const { categories, calculators } = require('./src/calculators.js');
 const salaryPages = require('./src/salarypages.js');
 const wagePages = require('./src/wagepages.js');
 // 금액별 페이지(연봉·시급·월급)는 숫자만 다른 같은 틀이라 검색·애드센스 심사에서 '가치가 별로 없는 콘텐츠'로 보일 수 있어 noindex 처리하고 사이트맵·RSS에서 뺍니다.
-for (const p of [...salaryPages, ...wagePages]) p.noindex = true;
-const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js'), ...require('./src/paytables.js'), ...salaryPages, ...wagePages];
+// 근무시간별 급여표(주 10~40시간 7쪽)도 같은 이유로 noindex. 대표 급여표(/pay-table/)는 그대로 색인합니다.
+const payTables = require('./src/paytables.js');
+for (const p of [...salaryPages, ...wagePages, ...payTables.filter((t) => /^pay-table-\d+$/.test(t.slug))]) p.noindex = true;
+const staticPages = [...require('./src/pages.js'), ...require('./src/guides.js'), ...payTables, ...salaryPages, ...wagePages];
 const calcApi = require('./src/assets/calc.js');
 const { CALC } = calcApi;
 const CALC_RATES = calcApi.RATES;
