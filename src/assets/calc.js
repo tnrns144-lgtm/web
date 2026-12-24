@@ -249,15 +249,19 @@
       head = { label: '덜 받은 것으로 보이는 금액 (월)', value: won(diff) };
       var why = [];
       if (under) why.push('시급이 최저임금보다 낮습니다.');
-      if (!monthly && hol > 0 && Math.abs(diff - hol) <= hol * 0.2) why.push('차이가 주휴수당과 비슷합니다. 주휴수당이 빠졌을 가능성이 큽니다.');
-      else if (otPay + nightPay + hdPay > 0 && !small) why.push('연장·야간·휴일 가산이 제대로 붙었는지 급여명세서에서 확인해 보세요.');
+      var extra = otPay + nightPay + hdPay;
+      var nearHol = !monthly && hol > 0 && Math.abs(diff - hol) <= hol * 0.2;
+      var nearExtra = extra > 0 && Math.abs(diff - extra) <= extra * 0.2;
+      if (nearHol && (!nearExtra || Math.abs(diff - hol) < Math.abs(diff - extra))) why.push('차이가 주휴수당과 비슷합니다. 주휴수당이 빠졌을 가능성이 큽니다.');
+      else if (nearExtra) why.push('차이가 연장·야간·휴일수당과 비슷합니다. 이 수당이 빠졌을 가능성이 큽니다.');
+      else if (extra > 0 && !small) why.push('연장·야간·휴일 가산이 제대로 붙었는지 급여명세서에서 확인해 보세요.');
       note = (why.length ? why.join(' ') : '급여명세서의 지급 항목과 위 내역을 한 줄씩 비교해 보세요.') + ' 3년 안의 임금은 청구할 수 있습니다.' + tail;
     } else if (diff < -tol) {
       head = { label: '법정 기준보다 더 받는 금액 (월)', value: won(-diff) };
       note = '법으로 정한 최소 금액보다 많이 받고 있습니다.' + tail;
     } else {
       head = { label: '법정 기준과 차이', value: '거의 없음' };
-      note = '받아야 할 금액과 실제 받은 금액이 비슷합니다 (차이 ' + won(Math.abs(diff)) + ').' + tail;
+      note = '받아야 할 금액과 실제 받은 금액이 비슷합니다 (차이 ' + won(Math.abs(diff)) + ').' + (under && diff > 0 ? ' 다만 시급이 최저임금보다 ' + won(min - myRate) + ' 낮습니다. 최저임금에 맞추면 월 ' + won(diff) + '을 더 받아야 합니다.' : '') + tail;
     }
     return { head: head, rows: rows, table: table, note: note };
   };

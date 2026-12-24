@@ -233,6 +233,39 @@ test('핵심 계산기 설명 글의 예시 금액이 계산 결과와 일치한
     ['maternity-leave-pay', { year: '2026', wage: 2000000, kind: 'single', size: 'sme' }, ['6,000,000원']],
     ['maternity-leave-pay', { year: '2026', wage: 3000000, kind: 'multi', size: 'sme' }, ['10,800,000원', '8,800,000원', '2,000,000원']]
   );
+  const PC = { year: '2027', type: 'hourly', size: '5plus', ot: 0, night: 0, holiday: 0 };
+  const QA = { year: '2026', start: '2024-01-02', end: '2026-12-31', pay: 3000000, leave: 5, noticed: 0, age: 'under50' };
+  const BA = { year: '2026', kind: 'single', size: 'sme', type: 'normal' };
+  const SV = { year: '2027', nontax: 200000, family: 1, kids: 0 };
+  cases.push(
+    ['pay-check', { ...PC, wage: 10700, hours: 20, received: 930000 }, ['1,123,500원', '193,500원', '2,322,000원', '193,619원']],
+    ['pay-check', { ...PC, wage: 11000, hours: 15, received: 720000 }, ['869,000원', '149,000원']],
+    ['pay-check', { ...PC, wage: 12000, hours: 40, ot: 20, received: 2508000 }, ['2,868,000원', '360,000원']],
+    ['pay-check', { ...PC, type: 'monthly', monthly: 2200000, hours: 40, received: 2200000 }, ['2,236,300원', '174원', '거의 없음']],
+    ['quit-all', { ...QA, reason: 'forced' }, ['9,378,511원', '11,888,640원', '21,267,151원', '8,804,348원', '574,163원']],
+    ['quit-all', { ...QA, reason: 'self' }, ['9,378,511원']],
+    ['quit-all', { ...QA, reason: 'fired' }, ['12,823,487원', '24,712,127원']],
+    ['quit-all', { ...QA, start: '2026-04-01', leave: 3, reason: 'fired' }, ['3,789,474원', '7,925,760원', '11,715,234원']],
+    ['baby-all', { ...BA, wage: 3000000, months: 12 }, ['8,200,000원', '23,100,000원', '31,300,000원', '70%']],
+    ['baby-all', { ...BA, wage: 3000000, months: 0 }, ['91%']],
+    ['baby-all', { ...BA, wage: 2000000, months: 12 }, ['6,000,000원', '21,600,000원', '27,600,000원', '92%']],
+    ['salary-2027', { basis: 'monthly', nontax: 200000, family: 1, kids: 0, amount: 2500000, raise: 0 }, ['2,244,440원', '2,238,060원', '6,380원', '76,560원']],
+    ['salary-2027', { basis: 'monthly', nontax: 200000, family: 1, kids: 0, amount: 3000000, raise: 0 }, ['2,665,440원', '2,657,670원', '7,770원', '93,240원', '133,000원', '140,000원', '13,220원', '13,990원']],
+    ['salary-2027', { basis: 'monthly', nontax: 200000, family: 1, kids: 0, amount: 5000000, raise: 0 }, ['4,195,410원', '4,182,100원', '13,310원', '159,720원']],
+    ['salary-2027', { basis: 'monthly', nontax: 200000, family: 1, kids: 0, amount: 3000000, raise: 3 }, ['2,730,200원', '64,760원', '777,120원']],
+    ['salary-reverse', { ...SV, target: 2500000 }, ['2,803,900원', '33,646,800원', '36,450,700원']],
+    ['salary-reverse', { ...SV, target: 3000000 }, ['3,424,800원', '41,097,600원', '44,522,400원']],
+    ['salary-reverse', { ...SV, target: 3000000, family: 3, kids: 1 }, ['3,329,300원', '39,951,600원', '43,280,900원']],
+    ['salary-reverse', { ...SV, target: 4000000 }, ['4,750,100원', '57,001,200원', '61,751,300원']],
+    ['salary-reverse', { ...SV, target: 5000000 }, ['6,129,200원', '73,550,400원', '79,679,600원']],
+    ['salary-compare', { ...SV, a: 30000000, b: 33000000 }, ['250,000원', '216,040원', '86%']],
+    ['salary-compare', { ...SV, a: 40000000, b: 44000000 }, ['333,333원', '258,553원', '78%', '3,102,640원']],
+    ['salary-compare', { ...SV, a: 80000000, b: 88000000 }, ['666,667원', '462,507원', '69%', '5,550,080원']]
+  );
+  // 차이가 연장수당과 비슷하면 주휴수당이 아니라 연장수당 누락으로 안내
+  assert.ok(CALC['pay-check']({ ...PC, wage: 12000, hours: 40, ot: 20, received: 2508000 }).note.includes('연장·야간·휴일수당과 비슷'));
+  // 월급이 최저임금보다 조금 낮으면 '거의 없음'이어도 미달을 알림
+  assert.ok(CALC['pay-check']({ ...PC, type: 'monthly', monthly: 2200000, hours: 40, received: 2200000 }).note.includes('최저임금보다 174원 낮습니다'));
   for (const [slug, v, nums] of cases) {
     const out = textOf(CALC[slug](v)), article = calculators.find((c) => c.slug === slug).article;
     for (const x of nums) {
