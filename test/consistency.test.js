@@ -203,6 +203,36 @@ test('핵심 계산기 설명 글의 예시 금액이 계산 결과와 일치한
     ['unemployment-benefit', { year: '2026', age: 'over50', period: 'y10', pay: 4500000, hours: 8 }, ['68,100원', '18,387,000원']],
     ['unemployment-benefit', { year: '2026', age: 'under50', period: 'y1', pay: 1200000, hours: 4 }, ['33,024원', '4,953,600원']]
   ];
+  const W = { size: 'over5', overtime: 0, night: 0, holiday: 0, holidayOver: 0 };
+  cases.push(
+    ['overtime-pay', { ...W, wage: 12000, overtime: 10 }, ['180,000원', '60,000원']],
+    ['overtime-pay', { ...W, size: 'under5', wage: 12000, overtime: 10 }, ['120,000원']],
+    ['overtime-pay', { ...W, wage: 10700, night: 16 }, ['85,600원']],
+    ['overtime-pay', { ...W, wage: 12000, holiday: 8, holidayOver: 2 }, ['192,000원']],
+    ['overtime-pay', { ...W, wage: 12000, overtime: 2, night: 2 }, ['48,000원']],
+    ['annual-leave', { start: '2026-03-02', ref: '2026-12-24' }, ['9일']],
+    ['annual-leave', { start: '2025-03-03', ref: '2026-12-24' }, ['15일', '26일']],
+    ['annual-leave', { start: '2023-03-02', ref: '2026-12-24' }, ['16일', '57일']],
+    ['annual-leave', { start: '2005-03-02', ref: '2026-12-24' }, ['25일', '426일']],
+    ['leave-pay', { wage: 14354, hours: 8, days: 7 }, ['114,832원', '803,824원']],
+    ['leave-pay', { wage: 14354, hours: 8, days: 2.5 }, ['287,080원']],
+    ['leave-pay', { wage: 10700, hours: 4, days: 5 }, ['42,800원', '214,000원']],
+    ['dismissal-pay', { wage: 10700, hours: 8, noticed: 0 }, ['85,600원', '2,568,000원']],
+    ['dismissal-pay', { wage: 10700, hours: 5, noticed: 0 }, ['53,500원', '1,605,000원']],
+    ['dismissal-pay', { wage: 10700, hours: 8, noticed: 20 }, ['2,568,000원']],
+    ['dismissal-pay', { wage: 10700, hours: 8, noticed: 30 }, ['대상 아님']],
+    ['freelance-tax', { mode: 'fromGross', amount: 500000 }, ['15,000원', '1,500원', '483,500원']],
+    ['freelance-tax', { mode: 'fromGross', amount: 1234567 }, ['37,030원', '3,700원', '1,193,837원']],
+    ['freelance-tax', { mode: 'fromNet', amount: 870300 }, ['900,000원', '27,000원', '2,700원']],
+    ['parental-leave-pay', { wage: 3000000, months: 12, type: 'normal' }, ['2,500,000원', '1,925,000원', '23,100,000원']],
+    ['parental-leave-pay', { wage: 2000000, months: 12, type: 'normal' }, ['1,800,000원', '21,600,000원']],
+    ['parental-leave-pay', { wage: 5000000, months: 6, type: 'normal' }, ['2,250,000원', '13,500,000원']],
+    ['parental-leave-pay', { wage: 5000000, months: 6, type: 'both' }, ['3,333,333원', '20,000,000원']],
+    ['maternity-leave-pay', { year: '2026', wage: 3000000, kind: 'single', size: 'sme' }, ['8,200,000원', '6,600,000원', '1,600,000원']],
+    ['maternity-leave-pay', { year: '2026', wage: 3000000, kind: 'single', size: 'large' }, ['2,200,000원', '6,000,000원']],
+    ['maternity-leave-pay', { year: '2026', wage: 2000000, kind: 'single', size: 'sme' }, ['6,000,000원']],
+    ['maternity-leave-pay', { year: '2026', wage: 3000000, kind: 'multi', size: 'sme' }, ['10,800,000원', '8,800,000원', '2,000,000원']]
+  );
   for (const [slug, v, nums] of cases) {
     const out = textOf(CALC[slug](v)), article = calculators.find((c) => c.slug === slug).article;
     for (const x of nums) {
