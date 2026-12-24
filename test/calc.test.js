@@ -253,3 +253,17 @@ test('2027년 예상 실수령액: 연도별 계산과 같고, 인상률을 반�
   assert.ok(CALC['salary-2027']({ ...o, raise: 999 }).error);
   assert.ok(CALC['salary-2027']({ ...o, amount: 0 }).empty);
 });
+
+test('퇴직금: 고용노동부 퇴직금 계산기 계산 예제와 일치', () => {
+  // 입사 2014.10.2., 퇴직일 2017.9.16.(마지막 근무 9.15.), 3개월 임금 708만, 연간 상여금 400만, 연차수당 30만
+  const r = CALC['severance']({ start: '2014-10-02', end: '2017-09-15', pay3: 7080000, bonus: 4000000, leavePay: 300000 });
+  const row = (l) => r.rows.find((x) => x.l === l).v;
+  assert.ok(row('재직일수').startsWith('1,080일'));
+  assert.strictEqual(row('퇴직 전 3개월 일수'), '92일');
+  assert.strictEqual(row('3개월 임금 총액'), '8,155,000원');
+  assert.strictEqual(row('1일 평균임금'), '88,641원'); // 공식: 88,641원 31전
+  // 퇴직일이 9.24.~12.23. 3개월이면 91일 (고용노동부 계산기 화면과 같음)
+  const r2 = CALC['severance']({ start: '2025-12-24', end: '2026-12-23', pay3: 9000000 });
+  assert.ok(r2.rows[0].v.startsWith('365일'));
+  assert.strictEqual(r2.rows[1].v, '91일');
+});
