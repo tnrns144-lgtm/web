@@ -291,3 +291,13 @@ test('4대보험: 근로자 부담은 실수령액 계산과 같고, 사업주�
   const t = JSON.stringify(big.table);
   assert.ok(t.includes('"10% (반반)"') && t.includes('"7.19% (반반)"') && t.includes('사업주 1.75%'));
 });
+
+test('4대보험: 4대사회보험 정보연계센터 모의계산(2026년, 월급 350만 원)과 일치', () => {
+  const run = (size) => CALC['social-insurance']({ year: 2026, monthly: 3500000, nontax: 0, size, accident: 0 });
+  const a = run('u150'), b = run('prio');
+  assert.deepStrictEqual(a.table.body.slice(0, 4).map((x) => [x[2], x[3]]), [['166,250원', '166,250원'], ['125,820원', '125,820원'], ['16,530원', '16,530원'], ['31,500원', '40,250원']]);
+  assert.strictEqual(a.head.value, '340,100원');
+  assert.strictEqual(a.rows[5].v, '348,850원');
+  assert.strictEqual(b.table.body[3][3], '47,250원');
+  assert.strictEqual(b.rows[5].v, '355,850원');
+});
