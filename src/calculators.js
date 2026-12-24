@@ -279,13 +279,13 @@ const calculators = [
 <h2>4대사회보험 정보연계센터 모의계산과 대조</h2>
 <p>4대사회보험 정보연계센터 보험료 모의계산(2026년 기준)에 월급 350만 원을 넣은 결과와 이 계산기 결과(비과세 0원)가 원 단위까지 같습니다.</p>
 <table class="cases">
-<thead><tr><th>항목</th><th>근로자 부담</th><th>사업주 부담 (150인 미만)</th><th>사업주 부담 (150인 이상 우선지원대상기업)</th></tr></thead>
+<thead><tr><th>항목</th><th>근로자 부담</th><th>사업주 부담 (150인 미만)</th><th>사업주 부담 (150인 이상 우선지원대상기업)</th><th>사업주 부담 (1,000인 이상)</th></tr></thead>
 <tbody>
-<tr><td data-label="항목">국민연금</td><td data-label="근로자 부담">166,250원</td><td data-label="사업주 부담 (150인 미만)">166,250원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">166,250원</td></tr>
-<tr><td data-label="항목">건강보험</td><td data-label="근로자 부담">125,820원</td><td data-label="사업주 부담 (150인 미만)">125,820원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">125,820원</td></tr>
-<tr><td data-label="항목">장기요양보험</td><td data-label="근로자 부담">16,530원</td><td data-label="사업주 부담 (150인 미만)">16,530원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">16,530원</td></tr>
-<tr><td data-label="항목">고용보험</td><td data-label="근로자 부담">31,500원</td><td data-label="사업주 부담 (150인 미만)">40,250원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">47,250원</td></tr>
-<tr><td data-label="항목">합계</td><td data-label="근로자 부담">340,100원</td><td data-label="사업주 부담 (150인 미만)">348,850원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">355,850원</td></tr>
+<tr><td data-label="항목">국민연금</td><td data-label="근로자 부담">166,250원</td><td data-label="사업주 부담 (150인 미만)">166,250원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">166,250원</td><td data-label="사업주 부담 (1,000인 이상)">166,250원</td></tr>
+<tr><td data-label="항목">건강보험</td><td data-label="근로자 부담">125,820원</td><td data-label="사업주 부담 (150인 미만)">125,820원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">125,820원</td><td data-label="사업주 부담 (1,000인 이상)">125,820원</td></tr>
+<tr><td data-label="항목">장기요양보험</td><td data-label="근로자 부담">16,530원</td><td data-label="사업주 부담 (150인 미만)">16,530원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">16,530원</td><td data-label="사업주 부담 (1,000인 이상)">16,530원</td></tr>
+<tr><td data-label="항목">고용보험</td><td data-label="근로자 부담">31,500원</td><td data-label="사업주 부담 (150인 미만)">40,250원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">47,250원</td><td data-label="사업주 부담 (1,000인 이상)">61,250원</td></tr>
+<tr><td data-label="항목">합계</td><td data-label="근로자 부담">340,100원</td><td data-label="사업주 부담 (150인 미만)">348,850원</td><td data-label="사업주 부담 (150인 이상 우선지원대상기업)">355,850원</td><td data-label="사업주 부담 (1,000인 이상)">369,850원</td></tr>
 </tbody>
 </table>
 <p>세금까지 뺀 실수령액은 <a href="../salary/">연봉 실수령액 계산기</a>에서, 주 15시간 미만이나 월 60시간 미만 근로자의 가입 여부는 <a href="../guide-part-time-insurance/">알바 4대보험 안내</a>에서 확인하세요.</p>

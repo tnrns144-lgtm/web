@@ -300,4 +300,7 @@ test('4대보험: 4대사회보험 정보연계센터 모의계산(2026년, 월�
   assert.strictEqual(a.rows[5].v, '348,850원');
   assert.strictEqual(b.table.body[3][3], '47,250원');
   assert.strictEqual(b.rows[5].v, '355,850원');
+  const c = run('big');
+  assert.strictEqual(c.table.body[3][3], '61,250원');
+  assert.strictEqual(c.rows[5].v, '369,850원');
 });
