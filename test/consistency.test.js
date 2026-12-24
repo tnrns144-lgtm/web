@@ -199,7 +199,8 @@ test('핵심 계산기 설명 글의 예시 금액이 계산 결과와 일치한
     ['severance', { start: '2024-03-04', end: '2027-03-03', pay3: 9000000, bonus: 3000000, leavePay: 0 }, ['108,333원', '9,750,000원']],
     ['severance', { start: '2026-01-05', end: '2027-01-03', pay3: 7500000, bonus: 0, leavePay: 0 }, ['364일', '대상 아님']],
     ['severance', { start: '2026-01-05', end: '2027-01-04', pay3: 7500000, bonus: 0, leavePay: 0 }, ['365일', '81,522원', '2,445,652원']],
-    ['unemployment-benefit', { year: '2026', age: 'under50', period: 'y3', pay: 3000000, hours: 8 }, ['59,178원', '66,048원', '11,888,640원']],
+    ['unemployment-benefit', { year: '2026', age: 'under50', period: 'y3', pay: 3000000, hours: 8, end: '2026-12-31' }, ['97,826원', '58,696원', '66,048원', '11,888,640원']],
+    ['unemployment-benefit', { year: '2026', age: 'under50', period: 'y3', pay: 3500000, hours: 8, end: '2026-12-31' }, ['114,130원', '68,100원', '180일', '12,258,000원']],
     ['unemployment-benefit', { year: '2026', age: 'over50', period: 'y10', pay: 4500000, hours: 8 }, ['68,100원', '18,387,000원']],
     ['unemployment-benefit', { year: '2026', age: 'under50', period: 'y1', pay: 1200000, hours: 4 }, ['33,024원', '4,953,600원']]
   ];
@@ -266,6 +267,13 @@ test('핵심 계산기 설명 글의 예시 금액이 계산 결과와 일치한
   assert.ok(CALC['pay-check']({ ...PC, wage: 12000, hours: 40, ot: 20, received: 2508000 }).note.includes('연장·야간·휴일수당과 비슷'));
   // 월급이 최저임금보다 조금 낮으면 '거의 없음'이어도 미달을 알림
   assert.ok(CALC['pay-check']({ ...PC, type: 'monthly', monthly: 2200000, hours: 40, received: 2200000 }).note.includes('최저임금보다 174원 낮습니다'));
+  const SI = { nontax: 200000, size: 'u150', accident: 0 };
+  cases.push(
+    ['social-insurance', { ...SI, year: '2026', monthly: 3000000 }, ['272,080원', '279,080원', '551,160원', '133,000원', '13,220원']],
+    ['social-insurance', { ...SI, year: '2027', monthly: 3000000 }, ['279,850원', '286,850원', '566,700원', '140,000원', '13,990원']],
+    ['social-insurance', { ...SI, year: '2027', monthly: 8000000 }, ['719,080원', '738,580원', '1,457,660원', '329,500원']],
+    ['social-insurance', { ...SI, year: '2027', monthly: 2236300, nontax: 0 }, ['223,480원', '229,070원', '452,550원']]
+  );
   for (const [slug, v, nums] of cases) {
     const out = textOf(CALC[slug](v)), article = calculators.find((c) => c.slug === slug).article;
     for (const x of nums) {

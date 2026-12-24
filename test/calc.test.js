@@ -267,3 +267,27 @@ test('퇴직금: 고용노동부 퇴직금 계산기 계산 예제와 일치', (
   assert.ok(r2.rows[0].v.startsWith('365일'));
   assert.strictEqual(r2.rows[1].v, '91일');
 });
+
+test('실업급여: 고용24 실업급여 모의계산 결과와 일치', () => {
+  // 가입 2023.7.10.~2026.12.31., 하루 8시간, 최근 3개월 월 350만 원 → 1일 평균 114,130원, 구직급여 68,100원 × 180일 = 12,258,000원
+  const r = CALC['unemployment-benefit']({ year: 2026, age: 'under50', period: 'y3', pay: 3500000, hours: 8, end: '2026-12-31' });
+  assert.strictEqual(r.rows[0].l, '1일 평균임금 (3개월 92일)');
+  assert.strictEqual(r.rows[0].v, '114,130원');
+  assert.ok(r.rows[4].v.startsWith('68,100원'));
+  assert.strictEqual(r.rows[5].v, '180일');
+  assert.strictEqual(n(r.head.value), 12258000);
+});
+
+test('4대보험: 근로자 부담은 실수령액 계산과 같고, 사업주는 고용안정·산재를 더 낸다', () => {
+  for (const year of [2026, 2027]) for (const monthly of [1500000, 3000000, 9000000]) {
+    const p = netPay({ year, monthly, nontax: 200000, family: 1, kids: 0 });
+    const r = CALC['social-insurance']({ year, monthly, nontax: 200000, size: 'u150', accident: 0 });
+    assert.strictEqual(n(r.head.value), p.pension + p.health + p.care + p.emp, `${year} ${monthly}`);
+    const base = monthly - 200000, boss = n(r.rows[5].v);
+    assert.strictEqual(boss, p.pension + p.health + p.care + Math.floor((base * 0.009 + 1e-6) / 10) * 10 + Math.floor((base * 0.0025 + 1e-6) / 10) * 10);
+  }
+  const big = CALC['social-insurance']({ year: 2027, monthly: 3000000, nontax: 200000, size: 'big', accident: 1.47 });
+  assert.strictEqual(n(big.rows[5].v), 140000 + 100660 + 13990 + 25200 + 23800 + 41160);
+  const t = JSON.stringify(big.table);
+  assert.ok(t.includes('"10% (반반)"') && t.includes('"7.19% (반반)"') && t.includes('사업주 1.75%'));
+});

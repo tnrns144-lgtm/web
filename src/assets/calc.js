@@ -315,7 +315,10 @@
     var R = rateOf(v.year), r = R.r;
     var table = { y0: [120, 120], y1: [150, 180], y3: [180, 210], y5: [210, 240], y10: [240, 270] };
     var days = (table[v.period] || table.y1)[v.age === 'over50' ? 1 : 0];
-    var avg = pay * 12 / 365;
+    // 1일 평균임금 = 퇴직 전 3개월 임금 ÷ 그 기간 실제 일수 (고용24 모의계산과 같은 방식). 마지막 근무일이 없으면 연평균으로 어림
+    var e = pd(v.end), days3 = 0;
+    if (e) { var leaveDay = addDays(e, 1); days3 = dayDiff(addMonths(leaveDay, -3), leaveDay); }
+    var avg = days3 ? pay * 3 / days3 : pay * 12 / 365;
     var raw = avg * 0.6;
     var lower = r.minWage * 0.8 * Math.min(hours, 8);
     var daily = Math.max(Math.min(raw, r.ubMax), lower);
@@ -323,7 +326,7 @@
     return {
       head: { label: '예상 실업급여 총액', value: won(daily * days) },
       rows: [
-        { l: '1일 평균임금', v: won(avg) },
+        { l: '1일 평균임금' + (days3 ? ' (3개월 ' + days3 + '일)' : ''), v: won(avg) },
         { l: '평균임금의 60%', v: won(raw) },
         { l: R.year + '년 1일 상한액', v: won(r.ubMax) },
         { l: R.year + '년 1일 하한액', v: won(lower) },
@@ -898,7 +901,7 @@
     var ub = 0, ubDays = 0, ubDaily = 0;
     if (forced && worked >= 180) {
       var period = worked < 365 ? 'y0' : worked < 365 * 3 ? 'y1' : worked < 365 * 5 ? 'y3' : worked < 365 * 10 ? 'y5' : 'y10';
-      var u = CALC['unemployment-benefit']({ year: v.year, age: v.age, period: period, pay: pay, hours: 8 });
+      var u = CALC['unemployment-benefit']({ year: v.year, age: v.age, period: period, pay: pay, hours: 8, end: v.end });
       ub = Number(String(u.head.value).replace(/[^0-9]/g, ''));
       ubDays = parseInt(u.rows[5].v, 10); ubDaily = ub / ubDays;
     }
@@ -948,6 +951,44 @@
       ],
       note: '출산휴가에 이어 육아휴직을 쓰는 경우의 추정치입니다. 육아휴직 급여는 세금을 떼지 않습니다. 배우자가 따로 받는 급여는 포함하지 않았습니다.',
       table: { caption: '기간별 받는 돈', head: ['기간', '기준', '받는 금액'], body: body }
+    };
+  };
+
+  // 4대보험: 근로자·사업주 부담 (국민연금·건강·장기요양은 반반, 고용보험은 사업주가 고용안정·직업능력개발 보험료를 더 냄, 산재는 사업주만)
+  var EMP_EXTRA = { u150: 0.0025, prio: 0.0045, u1000: 0.0065, big: 0.0085 };
+  CALC['social-insurance'] = function (v) {
+    var monthly = num(v.monthly);
+    if (monthly <= 0) return { empty: '월 급여를 입력해 주세요.' };
+    var p = netPay({ year: v.year, monthly: monthly, nontax: v.nontax, family: 1, kids: 0 });
+    var R = rateOf(v.year), r = R.r, base = p.taxable;
+    var extraRate = EMP_EXTRA[v.size] != null ? EMP_EXTRA[v.size] : EMP_EXTRA.u150;
+    var empBoss = floor10(base * r.emp) + floor10(base * extraRate);
+    var accRate = Math.max(0, num(v.accident)) / 100, acc = floor10(base * accRate);
+    var me = p.pension + p.health + p.care + p.emp, boss = p.pension + p.health + p.care + empBoss + acc;
+    var pct = function (x) { return String(+(x * 100).toFixed(3)) + '%'; };
+    var body = [
+      ['국민연금', pct(r.pension * 2) + ' (반반)', won(p.pension), won(p.pension), won(p.pension * 2)],
+      ['건강보험', pct(r.health * 2) + ' (반반)', won(p.health), won(p.health), won(p.health * 2)],
+      ['장기요양보험', '건강보험료의 ' + fix(r.care * 100, 2) + '%', won(p.care), won(p.care), won(p.care * 2)],
+      ['고용보험', '근로자 ' + pct(r.emp) + ' / 사업주 ' + pct(r.emp + extraRate), won(p.emp), won(empBoss), won(p.emp + empBoss)],
+      ['산재보험', accRate > 0 ? '사업주 ' + pct(accRate) : '업종별 요율 입력 시 계산', '0원', won(acc), won(acc)]
+    ];
+    var note = R.year + '년 요율 기준입니다. 보험료는 비과세를 뺀 월 보수에 매기고, 항목마다 10원 미만을 버립니다. 국민연금은 기준소득월액 ' + comma(r.pLow) + '~' + comma(r.pHigh) + '원 안에서 계산합니다.';
+    if (accRate <= 0) note += ' 산재보험료는 업종마다 달라 요율을 넣어야 계산됩니다.';
+    return {
+      head: { label: '근로자 부담 4대보험료 (월)', value: won(me) },
+      rows: [
+        { l: '보험료 기준 월 보수', v: won(base) },
+        { l: '국민연금', v: won(p.pension), k: 'sep' },
+        { l: '건강보험', v: won(p.health) },
+        { l: '장기요양보험', v: won(p.care) },
+        { l: '고용보험', v: won(p.emp) },
+        { l: '사업주 부담 합계 (월)', v: won(boss), k: 'sep' },
+        { l: '근로자 + 사업주 (월)', v: won(me + boss) },
+        { l: '근로자 부담 1년', v: won(me * 12) }
+      ],
+      note: note,
+      table: { caption: '항목별 근로자·사업주 부담', head: ['항목', '요율', '근로자', '사업주', '합계'], body: body }
     };
   };
 
