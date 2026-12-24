@@ -95,3 +95,15 @@ test('이미지에는 설명(alt)이 있고, 입력칸에는 이름표가 있다
   }
   assert.deepStrictEqual(bad, []);
 });
+
+test('사이트 소개의 계산 기준 표가 실제 요율(RATES)과 같다', () => {
+  const { RATES } = require('../src/assets/calc.js');
+  const h = fs.readFileSync(path.join(D, 'about', 'index.html'), 'utf8');
+  const pct = (x) => `${+(x * 100).toFixed(3)}%`;
+  for (const y of [2026, 2027]) {
+    const r = RATES[y];
+    for (const v of [`${r.minWage.toLocaleString('ko-KR')}원`, pct(r.health), `건강보험료의 ${(r.care * 100).toFixed(2)}%`, pct(r.emp)]) assert.ok(h.includes(v), `${y} ${v}`);
+  }
+  assert.ok(h.includes('4.75%') && h.includes('5.0%') && RATES[2026].pension === 0.0475 && RATES[2027].pension === 0.05);
+  assert.ok(h.includes(`${RATES[2026].ubMax.toLocaleString('ko-KR')}원`));
+});

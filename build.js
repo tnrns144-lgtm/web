@@ -226,6 +226,7 @@ function calcPage(c) {
     <dl class="faq">
       ${c.faq.map(([q, a]) => `<div><dt>${esc(q)}</dt><dd>${esc(a)}</dd></div>`).join('\n      ')}
     </dl>
+    ${['pay', 'leave'].includes(c.cat) ? `<p class="basis">계산에 쓴 요율과 확인 방법은 <a href="${url('/about/')}#basis">계산 기준</a>에 정리했습니다. 금액이 급여명세서나 기관 안내와 다른가요? <a href="${url('/contact/')}">알려 주세요</a>. 확인하고 고치겠습니다.</p>` : ''}
   </article>
 
   <section class="related">
